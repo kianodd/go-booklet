@@ -121,9 +121,10 @@
         '<div class="chapter-tools"><button class="mini-btn" data-act="all">همه این فصل</button>' +
         '<button class="mini-btn" data-act="none">هیچ‌کدام</button></div>' +
         shown.map(function (l) {
-          return '<label class="lesson"><input type="checkbox" data-id="' + l.id + '"' + (selected.has(l.id) ? ' checked' : '') + '>' +
+          return '<div class="lesson"><input type="checkbox" data-id="' + l.id + '"' + (selected.has(l.id) ? ' checked' : '') + '>' +
             '<span class="t"><span class="num">' + faNum(l.id) + '. </span>' + esc(l.title) + '</span>' +
-            '<span class="lvl">' + esc(l.level) + '</span></label>';
+            '<span class="lvl">' + esc(l.level) + '</span>' +
+            '<button class="mini-btn" data-show="' + l.id + '">نمایش</button></div>';
         }).join('') + '</div>';
       var head = sec.querySelector('.chapter-head');
       var body = sec.querySelector('.chapter-body');
@@ -134,6 +135,13 @@
       });
       sec.querySelector('[data-act="none"]').addEventListener('click', function () {
         lessons.forEach(function (l) { selected.delete(l.id); }); save(); refresh();
+      });
+      sec.querySelectorAll('[data-show]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var pages = buildPages();
+          var pg = pages.find(function (p) { return p.lesson && p.lesson.id === +btn.getAttribute('data-show'); });
+          openViewer(pg ? pg.num : null);
+        });
       });
       sec.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
         cb.addEventListener('change', function () {
@@ -170,6 +178,62 @@
   });
   window.addEventListener('beforeprint', renderStats);
 
+  /* پیش‌نمایش تمام‌صفحه صفحه‌های کتابچه */
+  var viewerIdx = 0;
+  function openViewer(pageNum) {
+    var pages = buildPages();
+    if (!pages.length) { alert('اول حداقل یک درس را انتخاب کن.'); return; }
+    viewerIdx = 0;
+    if (pageNum) {
+      var i = pages.findIndex(function (p) { return p.num === pageNum; });
+      if (i >= 0) viewerIdx = i;
+    }
+    document.getElementById('viewer').classList.add('open');
+    renderViewer();
+  }
+  function closeViewer() {
+    document.getElementById('viewer').classList.remove('open');
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  }
+  function renderViewer() {
+    var pages = buildPages();
+    if (viewerIdx < 0) viewerIdx = 0;
+    if (viewerIdx >= pages.length) viewerIdx = pages.length - 1;
+    var stage = document.getElementById('viewerStage');
+    stage.innerHTML = a7Html(pages[viewerIdx], pages.length);
+    document.getElementById('viewerCount').textContent = 'صفحه ' + faNum(pages[viewerIdx].num) + ' از ' + faNum(pages.length);
+    requestAnimationFrame(fitViewer);
+  }
+  function fitViewer() {
+    var stage = document.getElementById('viewerStage');
+    var page = stage.querySelector('.a7');
+    if (!page) return;
+    page.style.transform = '';
+    var s = Math.min((stage.clientWidth - 8) / page.offsetWidth, (stage.clientHeight - 8) / page.offsetHeight);
+    s = Math.max(0.3, Math.min(s, 2));
+    page.style.transform = 'scale(' + s + ')';
+    page.style.transformOrigin = 'top center';
+  }
+  document.getElementById('previewBtn').addEventListener('click', function () { openViewer(); });
+  document.getElementById('viewerCloseBtn').addEventListener('click', closeViewer);
+  document.getElementById('viewerPrevBtn').addEventListener('click', function () { viewerIdx--; renderViewer(); });
+  document.getElementById('viewerNextBtn').addEventListener('click', function () { viewerIdx++; renderViewer(); });
+  document.getElementById('viewerFsBtn').addEventListener('click', function () {
+    var el = document.getElementById('viewer');
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    else if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!document.getElementById('viewer').classList.contains('open')) return;
+    if (e.key === 'Escape') closeViewer();
+    else if (e.key === 'ArrowLeft') { viewerIdx++; renderViewer(); } // در راست‌چین، چپ = صفحه بعد
+    else if (e.key === 'ArrowRight') { viewerIdx--; renderViewer(); }
+  });
+  window.addEventListener('resize', function () {
+    if (document.getElementById('viewer').classList.contains('open')) fitViewer();
+  });
+
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});
@@ -177,4 +241,6 @@
   }
 
   refresh();
+  var hm = location.hash.match(/^#preview-(\d+)$/);
+  if (hm) openViewer(+hm[1]);
 })();
