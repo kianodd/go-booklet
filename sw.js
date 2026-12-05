@@ -1,5 +1,5 @@
 /* سرویس‌ورکر کتابچه گو — آفلاین، کش ثابت go-booklet-v1 */
-// build: 1.0.0
+// build: 1.1.0
 const CACHE = 'go-booklet-v1';
 const CORE = ['index.html', 'styles.css', 'app.js', 'impose.js', 'booklet-data.js',
   'manifest.webmanifest', 'version.json',
