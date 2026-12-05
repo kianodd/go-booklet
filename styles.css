@@ -1,0 +1,85 @@
+@font-face{font-family:'Vazirmatn';src:url('fonts/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Vazirmatn';src:url('fonts/Vazirmatn-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Vazirmatn';src:url('fonts/Vazirmatn-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'Vazirmatn',system-ui,sans-serif;background:#fff;color:#111;line-height:1.7}
+.topbar{border-bottom:2px solid #111;padding:12px 16px}
+.brand strong{display:block;font-size:18px}
+.brand small{color:#555;font-size:12px}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 8px;line-height:1.5}
+h2{font-size:16px;margin:0 0 6px}
+h3{font-size:13px;margin:0 0 6px;color:#333}
+.intro p{margin:0 0 12px;color:#333;font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.stat{border:1.5px solid #111;border-radius:10px;padding:6px 10px;font-size:13px;background:#f5f5f5}
+.stat b{font-size:15px}
+.controls{border:1.5px solid #111;border-radius:12px;padding:12px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.btn{font-family:inherit;font-size:14px;padding:9px 14px;border-radius:10px;border:1.5px solid #111;background:#fff;color:#111;cursor:pointer}
+.btn.primary{background:#111;color:#fff;font-weight:700}
+.btn:active{transform:translateY(1px)}
+.check{display:block;font-size:14px;margin:6px 0;cursor:pointer}
+.check input{accent-color:#111;width:18px;height:18px;vertical-align:-3px}
+#searchInput{font-family:inherit;width:100%;margin-top:10px;padding:10px 12px;border:1.5px solid #111;border-radius:10px;font-size:14px;background:#fff;color:#111}
+.preview{border:1.5px dashed #666;border-radius:12px;padding:12px;margin:12px 0}
+.preview .hint{font-size:13px;color:#333;margin:0 0 10px}
+.preview-sheets{display:flex;gap:16px;flex-wrap:wrap}
+.mini-sheet{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:150px;height:212px;border:1.5px solid #111;background:#fff;direction:ltr}
+.mini-cell{border:0.5px solid #999;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-align:center;padding:4px}
+.mini-cell.blank{color:#999;font-weight:400}
+.guide{border:1.5px solid #111;border-radius:12px;padding:12px;margin:12px 0;font-size:14px}
+.guide summary{cursor:pointer;font-weight:700}
+.guide ol{margin:10px 0 0;padding-right:20px}
+.guide li{margin-bottom:6px}
+.chapter{border:1.5px solid #111;border-radius:12px;margin:12px 0;overflow:hidden}
+.chapter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#f5f5f5;cursor:pointer}
+.chapter-head h2{margin:0;font-size:15px}
+.chapter-head .count{font-size:12px;color:#555;white-space:nowrap}
+.chapter-body{padding:6px 12px 12px}
+.chapter-tools{display:flex;gap:8px;margin:8px 0}
+.mini-btn{font-family:inherit;font-size:12px;padding:5px 10px;border:1px solid #111;border-radius:8px;background:#fff;cursor:pointer}
+.lesson{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid #ddd;font-size:14px}
+.lesson input{accent-color:#111;width:18px;height:18px;margin-top:3px;flex:none}
+.lesson .t{flex:1}
+.lesson .lvl{font-size:11px;color:#555;border:1px solid #999;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.lesson .num{color:#777;font-size:12px}
+.no-results{color:#555;text-align:center;padding:20px}
+.foot{border-top:1px solid #ccc;margin-top:20px;padding-top:12px;font-size:12px;color:#555}
+#printArea{display:none}
+
+/* ===== چاپ: هر برگ A4 دقیقاً ۲۱۰×۲۹۷، چهار صفحه A6 ===== */
+@page{size:A4 portrait;margin:0}
+@media print{
+  body{background:#fff}
+  body>*:not(#printArea){display:none !important}
+  #printArea{display:block}
+  .sheet{width:210mm;height:297mm;page-break-after:always;break-after:page;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm;overflow:hidden;direction:ltr}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+  .a6{position:relative;width:105mm;height:148.5mm;overflow:hidden;border:0.4pt solid #888;background:#fff;direction:rtl;
+      padding:7mm 6mm 6mm 6mm;font-family:'Vazirmatn',sans-serif;color:#000}
+  /* لبه صحافی (راست در صفحه فرد، چپ در صفحه زوج) پهن‌تر است تا دایره پانچ در فضای خالی بیفتد */
+  .a6.odd{padding-right:13mm}
+  .a6.even{padding-left:13mm}
+  .a6 .punch{position:absolute;top:50%;width:6mm;height:6mm;margin-top:-3mm;border:0.7pt solid #000;border-radius:50%;background:transparent}
+  .a6.odd .punch{right:3.5mm}
+  .a6.even .punch{left:3.5mm}
+  .a6 .pg-head{border-bottom:0.7pt solid #000;padding-bottom:1.2mm;margin-bottom:2mm}
+  .a6 .pg-ch{font-size:7.5pt;color:#333;line-height:1.4}
+  .a6 h4{font-size:12pt;line-height:1.4;margin:0;font-weight:700}
+  .a6 .pg-text{font-size:9pt;line-height:1.55;text-align:justify;margin:0 0 2mm}
+  .a6 .pg-code{font-family:'Courier New',monospace;direction:ltr;text-align:left;font-size:7.5pt;line-height:1.4;
+      background:#f0f0f0;border:0.5pt solid #999;border-radius:1mm;padding:1.5mm 2mm;margin:0 0 2mm;
+      white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+  .a6 .pg-tip{font-size:8.5pt;line-height:1.5;border-top:0.5pt dashed #666;padding-top:1.5mm;margin:0}
+  .a6 .pg-tip b{font-weight:700}
+  .a6 .pg-foot{position:absolute;bottom:3mm;left:6mm;right:6mm;font-size:7.5pt;color:#555;text-align:center}
+  .a6.odd .pg-foot{right:13mm}
+  .a6.even .pg-foot{left:13mm}
+  .a6.cover{display:flex;flex-direction:column;justify-content:center;text-align:center}
+  .a6.cover h4{font-size:20pt;line-height:1.5}
+  .a6.cover .cover-sub{font-size:11pt;margin-top:4mm}
+  .a6.cover .cover-meta{font-size:9pt;color:#333;margin-top:8mm;line-height:1.8}
+  .a6.blank .pg-foot{color:#999}
+}
