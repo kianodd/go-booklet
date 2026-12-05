@@ -20,10 +20,10 @@
     B.lessons.forEach(function (l) { pages.push({ kind: 'lesson', lesson: l, num: pages.length + 1 }); });
     return pages;
   }
-  function a6Html(page, total) {
+  function a7Html(page, total) {
     var odd = page.num % 2 === 1;
-    var cls = 'a6 ' + (odd ? 'odd' : 'even');
-    var punch = '<span class="punch"></span>';
+    var cls = 'a7 ' + (odd ? 'odd' : 'even');
+    var punch = '<span class="punch p1"></span><span class="punch p2"></span>';
     var foot = '<div class="pg-foot">' + page.num + ' از ' + total + '</div>';
     if (page.kind === 'blank') return '<div class="' + cls + ' blank">' + punch + foot + '</div>';
     if (page.kind === 'cover') return '<div class="' + cls + ' cover">' + punch + '<h4>کتابچه آموزش گو</h4><div class="cover-sub">خلاصه ۴۸۰ درس</div><div class="cover-meta">' + (total - 1) + ' درس</div>' + foot + '</div>';
@@ -43,34 +43,37 @@
     document.head.appendChild(s);
     var pages = buildPages(), total = pages.length;
     var padded = pages.slice();
-    while (padded.length % 8 !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    while (padded.length % IMPOSE.PER_SHEET !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
     var sheets = IMPOSE.buildSheets(padded.length);
     var html = '';
     sheets.forEach(function (sh) {
       html += '<div class="sheet">';
-      sh.front.forEach(function (i) { html += a6Html(padded[i], total); });
+      sh.front.forEach(function (i) { html += a7Html(padded[i], total); });
       html += '</div><div class="sheet">';
-      sh.back.forEach(function (i) { html += a6Html(padded[i], total); });
+      sh.back.forEach(function (i) { html += a7Html(padded[i], total); });
       html += '</div>';
     });
     document.getElementById('printArea').innerHTML = html;
     document.getElementById('printArea').style.display = 'block';
     requestAnimationFrame(function () {
       setTimeout(function () {
-        var cells = document.querySelectorAll('.a6');
+        var cells = document.querySelectorAll('.a7');
         var over = [], punchBad = [], totalCells = cells.length;
         cells.forEach(function (el) {
           var d = el.scrollHeight - el.clientHeight;
           if (d > 2) over.push({ lesson: el.getAttribute('data-lesson') || el.className, overPx: d });
-          var p = el.querySelector('.punch');
-          if (p) {
+          var ps = el.querySelectorAll('.punch');
+          if (ps.length !== 2) punchBad.push({ lesson: el.getAttribute('data-lesson'), punches: ps.length });
+          ps.forEach(function (p, pi) {
             var cr = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
             var cx = pr.left + pr.width / 2 - cr.left; // میلی‌متر از لبه چپ سلول
-            var mm = cx / 3.7795;
+            var cy = pr.top + pr.height / 2 - cr.top; // میلی‌متر از بالای سلول
+            var mm = cx / 3.7795, my = cy / 3.7795;
             var isOdd = el.classList.contains('odd');
             var dist = isOdd ? (105 - mm) : mm; // فاصله مرکز دایره از لبه صحافی
-            if (Math.abs(dist - 6.5) > 0.6) punchBad.push({ lesson: el.getAttribute('data-lesson'), dist: +dist.toFixed(2), odd: isOdd });
-          }
+            var wantY = pi === 0 ? 24.75 : 49.5; // یک‌سوم و دوسوم ارتفاع ۷۴٫۲۵
+            if (Math.abs(dist - 6) > 0.6 || Math.abs(my - wantY) > 1) punchBad.push({ lesson: el.getAttribute('data-lesson'), dist: +dist.toFixed(2), y: +my.toFixed(2), odd: isOdd });
+          });
         });
         document.getElementById('result').textContent = JSON.stringify({
           totalCells: totalCells, sheets: sheets.length, overflowCount: over.length,
