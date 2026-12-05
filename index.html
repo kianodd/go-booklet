@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>کتابچه آموزش گو — چاپ A6 دورو</title>
+<meta name="description" content="از ۴۸۰ درس آموزش گولنگ، کتابچه A6 بساز؛ انتخاب درس‌ها، چیدمان درست پشت‌ورو برای برش و چیدن، با دایره پانچ ثابت. سیاه‌سفید.">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><strong>کتابچه آموزش گو</strong><small>از اپ آموزش گولنگ • ۴۸۰ درس • ۱۸ فصل</small></div>
+</header>
+
+<main id="app">
+  <section class="intro">
+    <h1>درس‌ها را انتخاب کن، کتابچه را چاپ کن</h1>
+    <p>هر درس دقیقاً یک صفحه A6 می‌شود: خلاصه متن (حدود ۶۰٪) و یک تیکه کد (حدود ۴۰٪) با نکته گوفر. ترتیب همیشه ساده به سخت است، مثل خود اپ. برگ‌های A4 را دورو چاپ کن، برش بزن و برگه‌ها را روی هم بگذار؛ ترتیب به‌هم نمی‌خورد.</p>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </section>
+
+  <section class="controls">
+    <div class="row">
+      <button class="btn primary" id="printBtn">چاپ / ذخیره PDF</button>
+      <button class="btn" id="selectAllBtn">انتخاب همه</button>
+      <button class="btn" id="clearBtn">پاک کردن انتخاب</button>
+    </div>
+    <label class="check"><input type="checkbox" id="coverOpt" checked> صفحه جلد هم باشد</label>
+    <label class="check"><input type="checkbox" id="punchOpt" checked> دایره پانچ روی همه صفحه‌ها باشد</label>
+    <input id="searchInput" type="search" placeholder="جست‌وجو در درس‌ها… مثلاً چنل یا GORM" aria-label="جست‌وجو در درس‌ها">
+  </section>
+
+  <section class="preview" id="preview">
+    <h2>پیش‌نمایش چیدمان برگ اول</h2>
+    <p class="hint">روی برگ A4، جلو و پشت، هر ربع یک صفحه A6 است. بعد از برش، برگه‌ها را به ترتیب <strong>بالا-چپ، بالا-راست، پایین-چپ، پایین-راست</strong> روی هم بگذار.</p>
+    <div class="preview-sheets">
+      <div><h3>روی برگ</h3><div class="mini-sheet" id="miniFront"></div></div>
+      <div><h3>پشت برگ</h3><div class="mini-sheet" id="miniBack"></div></div>
+    </div>
+  </section>
+
+  <details class="guide" open>
+    <summary>راهنمای چاپ، برش و چیدن</summary>
+    <ol>
+      <li>دکمه «چاپ / ذخیره PDF» را بزن. برای فایل، مقصد را Save as PDF بگذار؛ برای چاپ مستقیم، پرینتر را انتخاب کن.</li>
+      <li>پرینتر را روی <strong>دورو (Duplex)</strong> و <strong>Flip on long edge</strong> بگذار. کاغذ A4، عمودی، بدون تغییر مقیاس (Scale: ۱۰۰٪، بدون Fit to page).</li>
+      <li>هر برگ A4 را از وسط، هم عمودی هم افقی، برش بزن؛ ۴ برگه A6 می‌شود. خط‌های خاکستری دور هر صفحه، خط برش‌اند.</li>
+      <li>برگه‌های هر برگ را به ترتیب <strong>بالا-چپ، بالا-راست، پایین-چپ، پایین-راست</strong>، با رو به بالا، روی هم بگذار؛ بعد برگ بعدی را به همان ترتیب رویش بگذار. ترتیب صفحه‌ها درست درمی‌آید.</li>
+      <li>برای پانچ، همه برگه‌ها را روی هم بگذار و از روی دایره صفحه رویی پانچ کن؛ دایره همه صفحه‌ها دقیقاً روی هم می‌افتد.</li>
+    </ol>
+  </details>
+
+  <section id="chapters"></section>
+  <p id="noResults" class="no-results" hidden>درسی با این جست‌وجو پیدا نشد. عبارت دیگری را امتحان کن.</p>
+
+  <footer class="foot">
+    <p>محتوا از اپ آموزش گولنگ (۴۸۰ درس) خلاصه شده است. چاپ سیاه‌سفید؛ هر درس یک صفحه A6.</p>
+  </footer>
+</main>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<script src="impose.js"></script>
+<script src="booklet-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
