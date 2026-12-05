@@ -57,4 +57,14 @@ assert.ok(/\.a7\{[^}]*direction:rtl/.test(css), 'a7 content must stay direction:
 assert.ok(/\.a7 \.punch\.p1\{top:24\.75mm\}/.test(css), 'punch p1 at 1/3 height');
 assert.ok(/\.a7 \.punch\.p2\{top:49\.5mm\}/.test(css), 'punch p2 at 2/3 height');
 
+// ۷) پیش‌نمایش تمام‌صفحه: دکمه، لایه، دکمه تمام‌صفحه، و قانون‌های .a7 بیرون از @media print
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+assert.ok(html.includes('id="previewBtn"'), 'preview button');
+assert.ok(html.includes('id="viewer"'), 'viewer overlay');
+assert.ok(html.includes('id="viewerFsBtn"'), 'fullscreen button');
+const appJs = fs.readFileSync(__dirname + '/../app.js', 'utf8');
+assert.ok(appJs.includes('function openViewer'), 'openViewer');
+assert.ok(appJs.includes('requestFullscreen'), 'fullscreen toggle');
+assert.ok(css.indexOf('.a7{') !== -1 && css.indexOf('.a7{') < css.indexOf('@media print'), 'a7 rules must live outside @media print so the viewer can use them');
+
 console.log(`SMOKE OK: 480 lessons, 30 sheets, worst est height ${worst.h.toFixed(1)}mm (lesson ${worst.id})`);
