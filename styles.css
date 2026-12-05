@@ -49,39 +49,54 @@ h3{font-size:13px;margin:0 0 6px;color:#333}
 .foot{border-top:1px solid #ccc;margin-top:20px;padding-top:12px;font-size:12px;color:#555}
 #printArea{display:none}
 
-/* ===== چاپ: هر برگ A4 دقیقاً ۲۱۰×۲۹۷، چهار صفحه A6 ===== */
+/* ===== چاپ: هر برگ A4 دقیقاً ۲۱۰×۲۹۷، هشت صفحه A7 ===== */
 @page{size:A4 portrait;margin:0}
+/* صفحه A7 — هم در چاپ، هم در پیش‌نمایش تمام‌صفحه استفاده می‌شود */
+.a7{position:relative;width:105mm;height:74.25mm;overflow:hidden;border:0.4pt solid #888;background:#fff;direction:rtl;
+    padding:4.5mm 5mm 4mm 5mm;font-family:'Vazirmatn',sans-serif;color:#000}
+/* لبه صحافی (راست در صفحه فرد، چپ در صفحه زوج) پهن‌تر است تا دو دایره پانچ در فضای خالی بیفتند */
+.a7.odd{padding-right:11mm}
+.a7.even{padding-left:11mm}
+.a7 .punch{position:absolute;width:5mm;height:5mm;margin-top:-2.5mm;border:0.7pt solid #000;border-radius:50%;background:transparent}
+.a7 .punch.p1{top:24.75mm}
+.a7 .punch.p2{top:49.5mm}
+.a7.odd .punch{right:3.5mm}
+.a7.even .punch{left:3.5mm}
+.a7 .pg-head{border-bottom:0.7pt solid #000;padding-bottom:1mm;margin-bottom:1.5mm}
+.a7 .pg-ch{font-size:7pt;color:#333;line-height:1.4}
+.a7 h4{font-size:10pt;line-height:1.4;margin:0;font-weight:700}
+.a7 .pg-text{font-size:8.5pt;line-height:1.5;text-align:justify;margin:0 0 1.5mm}
+.a7 .pg-code{font-family:'Courier New',monospace;direction:ltr;text-align:left;font-size:7pt;line-height:1.4;
+    background:#f0f0f0;border:0.5pt solid #999;border-radius:1mm;padding:1.2mm 1.8mm;margin:0 0 1.5mm;
+    white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+.a7 .pg-tip{font-size:8pt;line-height:1.45;border-top:0.5pt dashed #666;padding-top:1.2mm;margin:0}
+.a7 .pg-tip b{font-weight:700}
+.a7 .pg-foot{position:absolute;bottom:2mm;left:5mm;right:5mm;font-size:7pt;color:#555;text-align:center}
+.a7.odd .pg-foot{right:11mm}
+.a7.even .pg-foot{left:11mm}
+.a7.cover{display:flex;flex-direction:column;justify-content:center;text-align:center}
+.a7.cover h4{font-size:16pt;line-height:1.5}
+.a7.cover .cover-sub{font-size:10pt;margin-top:3mm}
+.a7.cover .cover-meta{font-size:8.5pt;color:#333;margin-top:6mm;line-height:1.8}
+.a7.blank .pg-foot{color:#999}
+
 @media print{
   body{background:#fff}
   body>*:not(#printArea){display:none !important}
   #printArea{display:block}
   .sheet{width:210mm;height:297mm;page-break-after:always;break-after:page;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:74.25mm 74.25mm 74.25mm 74.25mm;overflow:hidden;direction:ltr}
   .sheet:last-child{page-break-after:auto;break-after:auto}
-  .a7{position:relative;width:105mm;height:74.25mm;overflow:hidden;border:0.4pt solid #888;background:#fff;direction:rtl;
-      padding:4.5mm 5mm 4mm 5mm;font-family:'Vazirmatn',sans-serif;color:#000}
-  /* لبه صحافی (راست در صفحه فرد، چپ در صفحه زوج) پهن‌تر است تا دو دایره پانچ در فضای خالی بیفتند */
-  .a7.odd{padding-right:11mm}
-  .a7.even{padding-left:11mm}
-  .a7 .punch{position:absolute;width:5mm;height:5mm;margin-top:-2.5mm;border:0.7pt solid #000;border-radius:50%;background:transparent}
-  .a7 .punch.p1{top:24.75mm}
-  .a7 .punch.p2{top:49.5mm}
-  .a7.odd .punch{right:3.5mm}
-  .a7.even .punch{left:3.5mm}
-  .a7 .pg-head{border-bottom:0.7pt solid #000;padding-bottom:1mm;margin-bottom:1.5mm}
-  .a7 .pg-ch{font-size:7pt;color:#333;line-height:1.4}
-  .a7 h4{font-size:10pt;line-height:1.4;margin:0;font-weight:700}
-  .a7 .pg-text{font-size:8.5pt;line-height:1.5;text-align:justify;margin:0 0 1.5mm}
-  .a7 .pg-code{font-family:'Courier New',monospace;direction:ltr;text-align:left;font-size:7pt;line-height:1.4;
-      background:#f0f0f0;border:0.5pt solid #999;border-radius:1mm;padding:1.2mm 1.8mm;margin:0 0 1.5mm;
-      white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
-  .a7 .pg-tip{font-size:8pt;line-height:1.45;border-top:0.5pt dashed #666;padding-top:1.2mm;margin:0}
-  .a7 .pg-tip b{font-weight:700}
-  .a7 .pg-foot{position:absolute;bottom:2mm;left:5mm;right:5mm;font-size:7pt;color:#555;text-align:center}
-  .a7.odd .pg-foot{right:11mm}
-  .a7.even .pg-foot{left:11mm}
-  .a7.cover{display:flex;flex-direction:column;justify-content:center;text-align:center}
-  .a7.cover h4{font-size:16pt;line-height:1.5}
-  .a7.cover .cover-sub{font-size:10pt;margin-top:3mm}
-  .a7.cover .cover-meta{font-size:8.5pt;color:#333;margin-top:6mm;line-height:1.8}
-  .a7.blank .pg-foot{color:#999}
 }
+
+/* ===== پیش‌نمایش تمام‌صفحه صفحه‌های A7 ===== */
+#viewer{position:fixed;inset:0;background:#111;color:#fff;z-index:50;display:none;flex-direction:column}
+#viewer.open{display:flex}
+.viewer-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #444}
+.viewer-bar .v-title{flex:1;font-size:14px;font-weight:700}
+.viewer-bar .v-count{font-size:13px;color:#ccc;white-space:nowrap}
+.v-btn{font-family:inherit;font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+.v-btn.primary{background:#fff;color:#111;font-weight:700}
+.viewer-stage{flex:1;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;padding:16px}
+.viewer-stage .a7{flex:none;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+.viewer-nav{display:flex;gap:8px;padding:12px;border-top:1px solid #444}
+.viewer-nav .v-btn{flex:1;padding:12px}
