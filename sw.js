@@ -1,6 +1,6 @@
 /* سرویس‌ورکر کتابچه گو — آفلاین، کش ثابت go-booklet-v1 */
-// build: 1.1.0
-const CACHE = 'go-booklet-v1';
+// build: 1.2.0
+const CACHE = 'go-booklet-v2';
 const CORE = ['index.html', 'styles.css', 'app.js', 'impose.js', 'booklet-data.js',
   'manifest.webmanifest', 'version.json',
   'fonts/Vazirmatn-Regular.woff2', 'fonts/Vazirmatn-Medium.woff2', 'fonts/Vazirmatn-Bold.woff2',
