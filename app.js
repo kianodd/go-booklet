@@ -1,0 +1,180 @@
+/* کتابچه آموزش گو — انتخاب درس‌ها و ساخت چیدمان چاپ A4 دورو (۴ صفحه A6 در هر رو) */
+(function () {
+  'use strict';
+  var B = window.BOOKLET;
+  var IMPOSE = window.BOOKLET_IMPOSE;
+  var LS_KEY = 'gobooklet-sel-v1';
+
+  function faNum(n) {
+    return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; });
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  var selected = new Set(B.lessons.map(function (l) { return l.id; }));
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (Array.isArray(saved) && saved.length) selected = new Set(saved.filter(function (id) { return B.lessons.some(function (l) { return l.id === id; }); }));
+  } catch (e) {}
+  var coverOn = true, punchOn = true, query = '';
+
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(Array.from(selected))); } catch (e) {}
+  }
+
+  // صفحه‌های کتابچه به ترتیب ساده به سخت (id صعودی)، صرف‌نظر از ترتیب کلیک
+  function buildPages() {
+    var pages = [];
+    if (coverOn) pages.push({ kind: 'cover', num: pages.length + 1 });
+    B.lessons.filter(function (l) { return selected.has(l.id); })
+      .sort(function (a, b) { return a.id - b.id; })
+      .forEach(function (l) { pages.push({ kind: 'lesson', lesson: l, num: pages.length + 1 }); });
+    return pages;
+  }
+
+  function a6Html(page, total) {
+    var odd = page.num % 2 === 1;
+    var cls = 'a6 ' + (odd ? 'odd' : 'even');
+    var punch = punchOn ? '<span class="punch" aria-hidden="true"></span>' : '';
+    var foot = '<div class="pg-foot">' + faNum(page.num) + ' از ' + faNum(total) + '</div>';
+    if (page.kind === 'blank') {
+      return '<div class="' + cls + ' blank">' + punch + foot + '</div>';
+    }
+    if (page.kind === 'cover') {
+      return '<div class="' + cls + ' cover">' + punch +
+        '<h4>کتابچه آموزش گو</h4>' +
+        '<div class="cover-sub">از صفر تا صد، قدم‌به‌قدم — خلاصه ۴۸۰ درس</div>' +
+        '<div class="cover-meta">' + faNum(total - 1) + ' درس انتخاب‌شده<br>چاپ دورو • Flip on long edge • کاغذ A4<br>برش از خط‌های خاکستری • پانچ از روی دایره</div>' +
+        foot + '</div>';
+    }
+    var l = page.lesson;
+    var ch = B.chapters.find(function (c) { return c.id === l.ch; });
+    return '<div class="' + cls + '">' + punch +
+      '<div class="pg-head"><div class="pg-ch">فصل ' + faNum(l.ch) + ' • ' + esc(ch ? ch.title : '') + ' • ' + esc(l.level) + '</div>' +
+      '<h4>' + faNum(l.id) + '. ' + esc(l.title) + '</h4></div>' +
+      '<p class="pg-text">' + esc(l.text) + '</p>' +
+      '<pre class="pg-code">' + esc(l.code) + '</pre>' +
+      '<p class="pg-tip"><b>نکته گوفر:</b> ' + esc(l.tip) + '</p>' +
+      foot + '</div>';
+  }
+
+  function renderPrint() {
+    var pages = buildPages();
+    var total = pages.length;
+    var padded = pages.slice();
+    while (padded.length % 8 !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    var sheets = IMPOSE.buildSheets(padded.length);
+    var html = '';
+    sheets.forEach(function (sh) {
+      html += '<div class="sheet">';
+      sh.front.forEach(function (idx) { html += a6Html(padded[idx], total); });
+      html += '</div><div class="sheet">';
+      sh.back.forEach(function (idx) { html += a6Html(padded[idx], total); });
+      html += '</div>';
+    });
+    document.getElementById('printArea').innerHTML = html;
+    return { pages: total, sheets: sheets.length };
+  }
+
+  function renderStats() {
+    var info = renderPrint();
+    document.getElementById('stats').innerHTML =
+      '<span class="stat"><b>' + faNum(selected.size) + '</b> درس انتخاب‌شده</span>' +
+      '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه A6</span>' +
+      '<span class="stat"><b>' + faNum(info.sheets) + '</b> برگ A4 دورو</span>' +
+      '<span class="stat">PDF: <b>' + faNum(info.sheets * 2) + '</b> صفحه A4</span>';
+    // پیش‌نمایش برگ اول
+    var pages = buildPages();
+    var padded = pages.slice();
+    while (padded.length % 8 !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    var sh = IMPOSE.buildSheets(padded.length)[0];
+    function cellLabel(idx) {
+      var p = padded[idx];
+      return p.kind === 'blank' ? 'خالی' : faNum(p.num);
+    }
+    document.getElementById('miniFront').innerHTML = sh.front.map(function (i) {
+      return '<div class="mini-cell' + (padded[i].kind === 'blank' ? ' blank' : '') + '">' + cellLabel(i) + '</div>';
+    }).join('');
+    document.getElementById('miniBack').innerHTML = sh.back.map(function (i) {
+      return '<div class="mini-cell' + (padded[i].kind === 'blank' ? ' blank' : '') + '">' + cellLabel(i) + '</div>';
+    }).join('');
+  }
+
+  function renderChapters() {
+    var wrap = document.getElementById('chapters');
+    var q = query.trim();
+    var anyVisible = false;
+    wrap.innerHTML = '';
+    B.chapters.forEach(function (ch) {
+      var lessons = B.lessons.filter(function (l) { return l.ch === ch.id; });
+      var shown = lessons.filter(function (l) { return !q || l.title.indexOf(q) !== -1 || (ch.title.indexOf(q) !== -1); });
+      if (!shown.length) return;
+      anyVisible = true;
+      var selCount = lessons.filter(function (l) { return selected.has(l.id); }).length;
+      var sec = document.createElement('section');
+      sec.className = 'chapter';
+      sec.innerHTML =
+        '<div class="chapter-head" role="button" tabindex="0"><h2>فصل ' + faNum(ch.id) + ' • ' + esc(ch.title) + '</h2>' +
+        '<span class="count">' + faNum(selCount) + ' از ' + faNum(lessons.length) + ' انتخاب شده</span></div>' +
+        '<div class="chapter-body" hidden>' +
+        '<div class="chapter-tools"><button class="mini-btn" data-act="all">همه این فصل</button>' +
+        '<button class="mini-btn" data-act="none">هیچ‌کدام</button></div>' +
+        shown.map(function (l) {
+          return '<label class="lesson"><input type="checkbox" data-id="' + l.id + '"' + (selected.has(l.id) ? ' checked' : '') + '>' +
+            '<span class="t"><span class="num">' + faNum(l.id) + '. </span>' + esc(l.title) + '</span>' +
+            '<span class="lvl">' + esc(l.level) + '</span></label>';
+        }).join('') + '</div>';
+      var head = sec.querySelector('.chapter-head');
+      var body = sec.querySelector('.chapter-body');
+      head.addEventListener('click', function () { body.hidden = !body.hidden; });
+      head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); body.hidden = !body.hidden; } });
+      sec.querySelector('[data-act="all"]').addEventListener('click', function () {
+        lessons.forEach(function (l) { selected.add(l.id); }); save(); refresh();
+      });
+      sec.querySelector('[data-act="none"]').addEventListener('click', function () {
+        lessons.forEach(function (l) { selected.delete(l.id); }); save(); refresh();
+      });
+      sec.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var id = +cb.getAttribute('data-id');
+          if (cb.checked) selected.add(id); else selected.delete(id);
+          save(); refresh();
+        });
+      });
+      wrap.appendChild(sec);
+    });
+    document.getElementById('noResults').hidden = anyVisible;
+  }
+
+  var printTimer = null;
+  function refresh() {
+    renderChapters();
+    clearTimeout(printTimer);
+    printTimer = setTimeout(renderStats, 150); // ساخت چیدمان چاپ سنگین است؛ با تاخیر کوتاه
+  }
+
+  document.getElementById('selectAllBtn').addEventListener('click', function () {
+    B.lessons.forEach(function (l) { selected.add(l.id); }); save(); refresh();
+  });
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    selected.clear(); save(); refresh();
+  });
+  document.getElementById('coverOpt').addEventListener('change', function (e) { coverOn = e.target.checked; refresh(); });
+  document.getElementById('punchOpt').addEventListener('change', function (e) { punchOn = e.target.checked; refresh(); });
+  document.getElementById('searchInput').addEventListener('input', function (e) { query = e.target.value; renderChapters(); });
+  document.getElementById('printBtn').addEventListener('click', function () {
+    if (!selected.size) { alert('اول حداقل یک درس را انتخاب کن.'); return; }
+    renderStats();
+    setTimeout(function () { window.print(); }, 50);
+  });
+  window.addEventListener('beforeprint', renderStats);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  refresh();
+})();
