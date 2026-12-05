@@ -25,6 +25,7 @@
   <section class="controls">
     <div class="row">
       <button class="btn primary" id="printBtn">چاپ / ذخیره PDF</button>
+      <button class="btn" id="previewBtn">پیش‌نمایش صفحات</button>
       <button class="btn" id="selectAllBtn">انتخاب همه</button>
       <button class="btn" id="clearBtn">پاک کردن انتخاب</button>
     </div>
@@ -60,6 +61,20 @@
     <p>محتوا از اپ آموزش گولنگ (۴۸۰ درس) خلاصه شده است. چاپ سیاه‌سفید؛ هر درس یک صفحه A7.</p>
   </footer>
 </main>
+
+<div id="viewer" role="dialog" aria-label="پیش‌نمایش صفحات کتابچه">
+  <div class="viewer-bar">
+    <span class="v-title">پیش‌نمایش</span>
+    <span class="v-count" id="viewerCount"></span>
+    <button class="v-btn" id="viewerFsBtn">تمام‌صفحه</button>
+    <button class="v-btn" id="viewerCloseBtn">✕ بستن</button>
+  </div>
+  <div class="viewer-stage" id="viewerStage"></div>
+  <div class="viewer-nav">
+    <button class="v-btn primary" id="viewerPrevBtn">→ صفحه قبل</button>
+    <button class="v-btn primary" id="viewerNextBtn">صفحه بعد ←</button>
+  </div>
+</div>
 
 <div id="printArea" aria-hidden="true"></div>
 
