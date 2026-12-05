@@ -33,10 +33,10 @@
     return pages;
   }
 
-  function a6Html(page, total) {
+  function a7Html(page, total) {
     var odd = page.num % 2 === 1;
-    var cls = 'a6 ' + (odd ? 'odd' : 'even');
-    var punch = punchOn ? '<span class="punch" aria-hidden="true"></span>' : '';
+    var cls = 'a7 ' + (odd ? 'odd' : 'even');
+    var punch = punchOn ? '<span class="punch p1" aria-hidden="true"></span><span class="punch p2" aria-hidden="true"></span>' : '';
     var foot = '<div class="pg-foot">' + faNum(page.num) + ' از ' + faNum(total) + '</div>';
     if (page.kind === 'blank') {
       return '<div class="' + cls + ' blank">' + punch + foot + '</div>';
@@ -45,7 +45,7 @@
       return '<div class="' + cls + ' cover">' + punch +
         '<h4>کتابچه آموزش گو</h4>' +
         '<div class="cover-sub">از صفر تا صد، قدم‌به‌قدم — خلاصه ۴۸۰ درس</div>' +
-        '<div class="cover-meta">' + faNum(total - 1) + ' درس انتخاب‌شده<br>چاپ دورو • Flip on long edge • کاغذ A4<br>برش از خط‌های خاکستری • پانچ از روی دایره</div>' +
+        '<div class="cover-meta">' + faNum(total - 1) + ' درس انتخاب‌شده<br>چاپ دورو • Flip on long edge • کاغذ A4<br>برش از خط‌های خاکستری • پانچ از روی دو دایره</div>' +
         foot + '</div>';
     }
     var l = page.lesson;
@@ -63,14 +63,14 @@
     var pages = buildPages();
     var total = pages.length;
     var padded = pages.slice();
-    while (padded.length % 8 !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    while (padded.length % IMPOSE.PER_SHEET !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
     var sheets = IMPOSE.buildSheets(padded.length);
     var html = '';
     sheets.forEach(function (sh) {
       html += '<div class="sheet">';
-      sh.front.forEach(function (idx) { html += a6Html(padded[idx], total); });
+      sh.front.forEach(function (idx) { html += a7Html(padded[idx], total); });
       html += '</div><div class="sheet">';
-      sh.back.forEach(function (idx) { html += a6Html(padded[idx], total); });
+      sh.back.forEach(function (idx) { html += a7Html(padded[idx], total); });
       html += '</div>';
     });
     document.getElementById('printArea').innerHTML = html;
@@ -81,13 +81,13 @@
     var info = renderPrint();
     document.getElementById('stats').innerHTML =
       '<span class="stat"><b>' + faNum(selected.size) + '</b> درس انتخاب‌شده</span>' +
-      '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه A6</span>' +
+      '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه A7</span>' +
       '<span class="stat"><b>' + faNum(info.sheets) + '</b> برگ A4 دورو</span>' +
       '<span class="stat">PDF: <b>' + faNum(info.sheets * 2) + '</b> صفحه A4</span>';
     // پیش‌نمایش برگ اول
     var pages = buildPages();
     var padded = pages.slice();
-    while (padded.length % 8 !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    while (padded.length % IMPOSE.PER_SHEET !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
     var sh = IMPOSE.buildSheets(padded.length)[0];
     function cellLabel(idx) {
       var p = padded[idx];
