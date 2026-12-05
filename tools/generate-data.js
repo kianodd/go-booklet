@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /* ساخت داده خلاصه کتابچه از go-learn/lessons.js — منبع حقیقت همین اسکریپت است.
-   هر درس = دقیقاً یک صفحه A6:
-   - text: پاراگراف اول درس (اگر کوتاه بود، ادامه پاراگراف دوم)، سقف ~۵۶۰ کاراکتر
-   - code: کوتاه‌ترین قطعه‌کد درون‌متنی درس (سقف ۱۲ خط) — نه کد اصلی بلند
-   - tip: نکته گوفر پایانی درس، بدون پیشوند «گوفر: »
+   هر درس = دقیقاً یک صفحه A7 افقی (۱۰۵×۷۴٫۲۵ میلی‌متر):
+   - text: پاراگراف اول درس، سقف ~۲۲۰ کاراکتر (صفحه نصف A6 است، پس خلاصه‌تر)
+   - code: کوتاه‌ترین قطعه‌کد درون‌متنی درس (سقف ۸ خط) — نه کد اصلی بلند
+   - tip: نکته گوفر پایانی درس، بدون پیشوند «گوفر: »، سقف ~۹۵ کاراکتر
    خروجی: booklet-data.js با window.BOOKLET = { chapters, lessons }
    اجرا: node tools/generate-data.js
 */
@@ -42,19 +42,19 @@ function truncateAtSentence(text, max) {
   if (best > max * 0.55) return cut.slice(0, best + 1).trim();
   return cut.trim() + '…';
 }
-// برآورد ارتفاع صفحه A6 (میلی‌متر) با فونت‌های چاپ: متن ۹pt، کد ۷٫۵pt، نکته ۸٫۵pt
+// برآورد ارتفاع صفحه A7 افقی (میلی‌متر) با فونت‌های چاپ: متن ۸٫۵pt، کد ۷pt، نکته ۸pt
 function estHeight(text, code, tip) {
-  const textLines = Math.ceil(text.length / 38);
+  const textLines = Math.ceil(text.length / 40);
   const codeLines = code.split('\n').reduce((a, ln) => a + Math.max(1, Math.ceil(ln.length / 52)), 0);
-  const tipLines = Math.ceil(tip.length / 38);
-  return { h: 18 + textLines * 5.0 + codeLines * 3.7 + tipLines * 4.4, textLines, codeLines, tipLines };
+  const tipLines = Math.ceil(tip.length / 40);
+  return { h: 14 + textLines * 4.5 + codeLines * 3.45 + tipLines * 4.0, textLines, codeLines, tipLines };
 }
 
 const lessons = LESSONS.map(l => {
   const ps = paras(l.body);
   let text = ps[0] || l.summary || '';
-  if (text.length < 320 && ps[1]) text = (text + ' ' + ps[1]).trim();
-  text = truncateAtSentence(text, 500);
+  if (text.length < 140 && ps[1]) text = (text + ' ' + ps[1]).trim();
+  text = truncateAtSentence(text, 220);
 
   let code = '';
   const ss = samples(l.body);
@@ -69,19 +69,38 @@ const lessons = LESSONS.map(l => {
     code = (l.code || '').trim();
   }
   let lines = code.split('\n');
-  if (lines.length > 12) lines = lines.slice(0, 12);
+  if (lines.length > 8) lines = lines.slice(0, 8);
   code = lines.join('\n').trim();
 
-  const tip = (l.tip || '').replace(/^گوفر:\s*/, '').trim();
+  let tip = (l.tip || '').replace(/^گوفر:\s*/, '').trim();
+  if (tip.length > 95) tip = tip.slice(0, 92).trim() + '…';
 
-  // جا کردن در یک صفحه A6: اول متن را کوتاه کن، بعد خط‌های آخر کد را کم کن
+  // جا کردن در یک صفحه A7: اول متن را کوتاه کن، بعد خط‌های آخر کد را کم کن، بعد نکته را
   let est = estHeight(text, code, tip);
-  while (est.h > 133 && text.length > 300) {
-    text = truncateAtSentence(text, text.length - 80);
+  while (est.h > 58 && text.length > 140) {
+    text = truncateAtSentence(text, text.length - 50);
     est = estHeight(text, code, tip);
   }
-  while (est.h > 133 && code.split('\n').length > 4) {
+  while (est.h > 58 && code.split('\n').length > 3) {
     code = code.split('\n').slice(0, -1).join('\n').trim();
+    est = estHeight(text, code, tip);
+  }
+  while (est.h > 58 && tip.length > 50) {
+    tip = tip.slice(0, tip.length - 20).trim() + '…';
+    est = estHeight(text, code, tip);
+  }
+  // اگر کوتاه کردن کد، بلاکی را باز گذاشت (مثلاً for بدون })، در یک خط «…» بگذار و بلاک‌ها را
+  // همان‌جا ببند تا قطعه‌کد ناقص به نظر نرسد؛ این یک گزیده است، نه برنامه کامل.
+  // عمداً یک خط است، نه چند خط جدا، تا ارتفاع صفحه را پس نگیرد.
+  const openBraces = (code.match(/{/g) || []).length;
+  const closeBraces = (code.match(/}/g) || []).length;
+  if (openBraces > closeBraces) {
+    code += '\n\t… ' + '}'.repeat(openBraces - closeBraces);
+  }
+  // خط‌های «…}» هم ارتفاع می‌گیرند؛ اگر هنوز جا نشد، متن را باز هم کوتاه کن
+  est = estHeight(text, code, tip);
+  while (est.h > 64 && text.length > 100) {
+    text = truncateAtSentence(text, text.length - 40);
     est = estHeight(text, code, tip);
   }
   return { id: l.id, ch: l.ch, title: l.title, level: l.level, text, code, tip, _h: Math.round(est.h) };
@@ -91,11 +110,11 @@ const lessons = LESSONS.map(l => {
 if (lessons.length !== 480) throw new Error('expected 480 lessons, got ' + lessons.length);
 const bad = [];
 for (const l of lessons) {
-  if (!l.text || l.text.length > 520) bad.push(`lesson ${l.id}: text ${l.text.length}`);
+  if (!l.text || l.text.length > 230) bad.push(`lesson ${l.id}: text ${l.text.length}`);
   if (!l.code) bad.push(`lesson ${l.id}: no code`);
-  if (l.code.split('\n').length > 12) bad.push(`lesson ${l.id}: code lines`);
+  if (l.code.split('\n').length > 10) bad.push(`lesson ${l.id}: code lines`); // ۸ خط + حداکثر ۲ خط بستن بلاک «…}»
   if (!l.tip) bad.push(`lesson ${l.id}: no tip`);
-  if (l._h > 133) bad.push(`lesson ${l.id}: est height ${l._h}mm`);
+  if (l._h > 64) bad.push(`lesson ${l.id}: est height ${l._h}mm`);
 }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 for (const l of lessons) delete l._h;
