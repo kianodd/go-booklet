@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>overflow test — go-booklet</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div id="printArea"></div>
+<pre id="result">PENDING</pre>
+<script src="../impose.js"></script>
+<script src="../booklet-data.js"></script>
+<script>
+(function () {
+  function faNum(n) { return String(n); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var B = window.BOOKLET, IMPOSE = window.BOOKLET_IMPOSE;
+  function buildPages() {
+    var pages = [{ kind: 'cover', num: 1 }];
+    B.lessons.forEach(function (l) { pages.push({ kind: 'lesson', lesson: l, num: pages.length + 1 }); });
+    return pages;
+  }
+  function a6Html(page, total) {
+    var odd = page.num % 2 === 1;
+    var cls = 'a6 ' + (odd ? 'odd' : 'even');
+    var punch = '<span class="punch"></span>';
+    var foot = '<div class="pg-foot">' + page.num + ' از ' + total + '</div>';
+    if (page.kind === 'blank') return '<div class="' + cls + ' blank">' + punch + foot + '</div>';
+    if (page.kind === 'cover') return '<div class="' + cls + ' cover">' + punch + '<h4>کتابچه آموزش گو</h4><div class="cover-sub">خلاصه ۴۸۰ درس</div><div class="cover-meta">' + (total - 1) + ' درس</div>' + foot + '</div>';
+    var l = page.lesson;
+    var ch = B.chapters.find(function (c) { return c.id === l.ch; });
+    return '<div class="' + cls + '" data-lesson="' + l.id + '">' + punch +
+      '<div class="pg-head"><div class="pg-ch">فصل ' + l.ch + ' • ' + ch.title + ' • ' + l.level + '</div>' +
+      '<h4>' + l.id + '. ' + esc(l.title) + '</h4></div>' +
+      '<p class="pg-text">' + esc(l.text) + '</p>' +
+      '<pre class="pg-code">' + esc(l.code) + '</pre>' +
+      '<p class="pg-tip"><b>نکته گوفر:</b> ' + esc(l.tip) + '</p>' + foot + '</div>';
+  }
+  fetch('../styles.css').then(function (r) { return r.text(); }).then(function (css) {
+    // قانون‌های چاپ را روی صفحه هم اعمال کن تا بتوان سرریز را اندازه گرفت
+    var s = document.createElement('style');
+    s.textContent = css.replace('@media print', '@media all');
+    document.head.appendChild(s);
+    var pages = buildPages(), total = pages.length;
+    var padded = pages.slice();
+    while (padded.length % 8 !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    var sheets = IMPOSE.buildSheets(padded.length);
+    var html = '';
+    sheets.forEach(function (sh) {
+      html += '<div class="sheet">';
+      sh.front.forEach(function (i) { html += a6Html(padded[i], total); });
+      html += '</div><div class="sheet">';
+      sh.back.forEach(function (i) { html += a6Html(padded[i], total); });
+      html += '</div>';
+    });
+    document.getElementById('printArea').innerHTML = html;
+    document.getElementById('printArea').style.display = 'block';
+    requestAnimationFrame(function () {
+      setTimeout(function () {
+        var cells = document.querySelectorAll('.a6');
+        var over = [], punchBad = [], totalCells = cells.length;
+        cells.forEach(function (el) {
+          var d = el.scrollHeight - el.clientHeight;
+          if (d > 2) over.push({ lesson: el.getAttribute('data-lesson') || el.className, overPx: d });
+          var p = el.querySelector('.punch');
+          if (p) {
+            var cr = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+            var cx = pr.left + pr.width / 2 - cr.left; // میلی‌متر از لبه چپ سلول
+            var mm = cx / 3.7795;
+            var isOdd = el.classList.contains('odd');
+            var dist = isOdd ? (105 - mm) : mm; // فاصله مرکز دایره از لبه صحافی
+            if (Math.abs(dist - 6.5) > 0.6) punchBad.push({ lesson: el.getAttribute('data-lesson'), dist: +dist.toFixed(2), odd: isOdd });
+          }
+        });
+        document.getElementById('result').textContent = JSON.stringify({
+          totalCells: totalCells, sheets: sheets.length, overflowCount: over.length,
+          overflow: over.slice(0, 10), punchBadCount: punchBad.length, punchBad: punchBad.slice(0, 10)
+        });
+      }, 300);
+    });
+  });
+})();
+</script>
+</body>
+</html>
