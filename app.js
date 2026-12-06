@@ -6,6 +6,7 @@
   var LS_KEY = 'gobooklet-sel-v2'; // v2: شماره نکته‌ها در نسخه ۱٫۴٫۰ از اول شماره‌گذاری شدند
   var DENSITY_KEY = 'gobooklet-density-v1';
   var MODE_KEY = 'gobooklet-mode-v1';
+  var DIV_KEY = 'gobooklet-div-v1';
 
   function faNum(n) {
     return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; });
@@ -22,7 +23,8 @@
   var coverOn = true, punchOn = true, query = '';
   var printMode = 'duplex'; // 'duplex' = دورو، 'single' = یک‌رو روی برگه باطله
   var density = 1; // تعداد نکته در هر صفحه A7: ۱، ۲، ۴، ۶، ۸ یا ۱۰
-  // حالت چاپ و تراکم را می‌شود با ?mode=single و ?density=4 در آدرس هم انتخاب کرد
+  var divisions = 8; // تعداد خانه (تقسیم‌بندی) در هر سمت برگه A4: ۲، ۴، ۶، ۸ یا ۱۲
+  // حالت چاپ و تراکم را می‌شود با ?mode=single و ?density=4 و ?div=4 در آدرس هم انتخاب کرد
   try {
     var modeParam = new URLSearchParams(location.search).get('mode');
     if (modeParam === 'single' || modeParam === 'duplex') printMode = modeParam;
@@ -32,6 +34,10 @@
     var savedDensity = +(localStorage.getItem(DENSITY_KEY) || 0);
     if ([1, 2, 4, 6, 8, 10].indexOf(densityParam) !== -1) density = densityParam;
     else if ([1, 2, 4, 6, 8, 10].indexOf(savedDensity) !== -1) density = savedDensity;
+    var divParam = +(new URLSearchParams(location.search).get('div') || 0);
+    var savedDiv = +(localStorage.getItem(DIV_KEY) || 0);
+    if ([2, 4, 6, 8, 12].indexOf(divParam) !== -1) divisions = divParam;
+    else if ([2, 4, 6, 8, 12].indexOf(savedDiv) !== -1) divisions = savedDiv;
   } catch (e) {}
 
   function save() {
@@ -39,6 +45,7 @@
       localStorage.setItem(LS_KEY, JSON.stringify(Array.from(selected)));
       localStorage.setItem(DENSITY_KEY, String(density));
       localStorage.setItem(MODE_KEY, printMode);
+      localStorage.setItem(DIV_KEY, String(divisions));
     } catch (e) {}
   }
 
@@ -65,7 +72,7 @@
     // در حالت یک‌رو همه صفحه‌ها یک‌طرف چاپ می‌شوند، پس لبه صحافی همه‌شان راست است
     // تا دایره‌های پانچ روی هم بیفتند؛ در حالت دورو فرد راست، زوج چپ است.
     var odd = printMode === 'single' ? true : page.num % 2 === 1;
-    var cls = 'a7 ' + (odd ? 'odd' : 'even');
+    var cls = 'a7 div' + divisions + ' ' + (odd ? 'odd' : 'even');
     var punch = punchOn ? '<span class="punch p1" aria-hidden="true"></span><span class="punch p2" aria-hidden="true"></span>' : '';
     var foot = '<div class="pg-foot">' + faNum(page.num) + '</div>';
     if (page.kind === 'blank') {
@@ -95,10 +102,10 @@
   function renderPrint() {
     var pages = buildPages();
     var total = pages.length;
-    var perSheet = IMPOSE.perSheet(printMode);
+    var perSheet = IMPOSE.perSheet(printMode, divisions);
     var padded = pages.slice();
     while (padded.length % perSheet !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
-    var sheets = IMPOSE.buildSheets(padded.length, printMode);
+    var sheets = IMPOSE.buildSheets(padded.length, printMode, divisions);
     var html = '';
     sheets.forEach(function (sh) {
       html += '<div class="sheet">';
@@ -110,40 +117,55 @@
         html += '</div>';
       }
     });
-    document.getElementById('printArea').innerHTML = html;
+    var pa = document.getElementById('printArea');
+    pa.className = 'div' + divisions;
+    pa.innerHTML = html;
     return { pages: total, sheets: sheets.length, pdfPages: printMode === 'single' ? sheets.length : sheets.length * 2 };
   }
 
   function renderStats() {
     var info = renderPrint();
     var sheetLabel = printMode === 'single' ? 'برگ A4 یک‌رو' : 'برگ A4 دورو';
+    var cell = IMPOSE.cellSize(divisions);
     document.getElementById('stats').innerHTML =
       '<span class="stat"><b>' + faNum(selected.size) + '</b> نکته انتخاب‌شده</span>' +
-      '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه A7' + (density > 1 ? ' (' + faNum(density) + ' نکته در هر صفحه)' : '') + '</span>' +
+      '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه' + (density > 1 ? ' (' + faNum(density) + ' نکته در هر صفحه)' : '') + '</span>' +
+      '<span class="stat"><b>' + faNum(divisions) + '</b> خانه در هر سمت برگه (' + faNum(Math.round(cell.w)) + '×' + faNum(Math.round(cell.h * 100) / 100) + ' میلی‌متر)</span>' +
       '<span class="stat"><b>' + faNum(info.sheets) + '</b> ' + sheetLabel + '</span>' +
       '<span class="stat">PDF: <b>' + faNum(info.pdfPages) + '</b> صفحه A4</span>';
     // پیش‌نمایش برگ اول
     var pages = buildPages();
-    var perSheet = IMPOSE.perSheet(printMode);
+    var perSheet = IMPOSE.perSheet(printMode, divisions);
     var padded = pages.slice();
     while (padded.length % perSheet !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
-    var sh = IMPOSE.buildSheets(padded.length, printMode)[0];
+    var sh = IMPOSE.buildSheets(padded.length, printMode, divisions)[0];
     function cellLabel(idx) {
       var p = padded[idx];
       return p.kind === 'blank' ? 'خالی' : faNum(p.num);
     }
-    document.getElementById('miniFront').innerHTML = sh.front.map(function (i) {
+    var miniFront = document.getElementById('miniFront');
+    miniFront.className = 'mini-sheet div' + divisions;
+    miniFront.innerHTML = sh.front.map(function (i) {
       return '<div class="mini-cell' + (padded[i].kind === 'blank' ? ' blank' : '') + '">' + cellLabel(i) + '</div>';
     }).join('');
     document.getElementById('miniBackWrap').style.display = sh.back ? '' : 'none';
     if (sh.back) {
-      document.getElementById('miniBack').innerHTML = sh.back.map(function (i) {
+      var miniBack = document.getElementById('miniBack');
+      miniBack.className = 'mini-sheet div' + divisions;
+      miniBack.innerHTML = sh.back.map(function (i) {
         return '<div class="mini-cell' + (padded[i].kind === 'blank' ? ' blank' : '') + '">' + cellLabel(i) + '</div>';
       }).join('');
     }
+    var g = IMPOSE.grid(divisions);
+    var rowWords = g.cols === 1 ? 'هر ردیف ۱ خانه' : g.cols === 2 ? 'ردیف اول چپ، راست؛ ردیف دوم چپ، راست؛ و همین‌طور تا ردیف ' + faNum(g.rows) + 'م' : 'هر ردیف ۳ خانه: چپ، وسط، راست';
     document.getElementById('sheetHint').innerHTML = printMode === 'single'
-      ? 'در حالت یک‌رو، هر برگ A4 فقط ۸ صفحه A7 دارد و پشت برگ خالی می‌ماند. بعد از برش، برگه‌ها را به ترتیب سطری روی هم بگذار: <strong>ردیف اول چپ، راست؛ ردیف دوم چپ، راست؛ و همین‌طور تا ردیف چهارم</strong>.'
-      : 'روی برگ A4، جلو و پشت، ۲ ستون در ۴ ردیف صفحه A7 است. بعد از برش، برگه‌ها را به ترتیب سطری روی هم بگذار: <strong>ردیف اول چپ، راست؛ ردیف دوم چپ، راست؛ و همین‌طور تا ردیف چهارم</strong>.';
+      ? 'در حالت یک‌رو، هر برگ A4 فقط ' + faNum(divisions) + ' صفحه دارد و پشت برگ خالی می‌ماند. بعد از برش، برگه‌ها را به ترتیب سطری روی هم بگذار: <strong>' + rowWords + '</strong>.'
+      : 'روی برگ A4، جلو و پشت، ' + faNum(g.cols) + ' ستون در ' + faNum(g.rows) + ' ردیف صفحه است. بعد از برش، برگه‌ها را به ترتیب سطری روی هم بگذار: <strong>' + rowWords + '</strong>.';
+    var cutLine = 'هر برگ A4 را به ' + faNum(divisions) + ' تیکه برش بزن؛ ' + faNum(g.cols) + ' ستون در ' + faNum(g.rows) + ' ردیف.';
+    var cutDuplex = document.getElementById('guideCutDuplex');
+    if (cutDuplex) cutDuplex.textContent = cutLine;
+    var cutSingle = document.getElementById('guideCutSingle');
+    if (cutSingle) cutSingle.textContent = cutLine;
     document.getElementById('guideDuplex').hidden = printMode !== 'duplex';
     document.getElementById('guideSingle').hidden = printMode !== 'single';
   }
@@ -225,6 +247,10 @@
   document.querySelectorAll('input[name="density"]').forEach(function (r) {
     r.checked = +r.value === density;
     r.addEventListener('change', function () { density = +document.querySelector('input[name="density"]:checked').value; save(); refresh(); });
+  });
+  document.querySelectorAll('input[name="divisions"]').forEach(function (r) {
+    r.checked = +r.value === divisions;
+    r.addEventListener('change', function () { divisions = +document.querySelector('input[name="divisions"]:checked').value; save(); refresh(); });
   });
   document.getElementById('searchInput').addEventListener('input', function (e) { query = e.target.value; renderChapters(); });
   document.getElementById('printBtn').addEventListener('click', function () {
