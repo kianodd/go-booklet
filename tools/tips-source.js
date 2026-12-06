@@ -1,4 +1,4 @@
-/* ۱۰۰۰ نکته و ترفند گو — ۱۵ فصل، ساخته‌شده با tools/merge-tips.js از نکته‌های قدیمی + بخش‌های A تا K — دستی ویرایش نکن */
+/* ۱۰۰۷ نکته و ترفند گو — ۱۵ فصل، ساخته‌شده با tools/merge-tips.js از نکته‌های قدیمی + بخش‌های A تا K — دستی ویرایش نکن */
 window.TIP_CHAPTERS = [
  {
   "id": 1,
@@ -7061,5 +7061,54 @@ window.TIPS = [
   "level": "پیشرفته",
   "text": "برای جایگزینی سیستم قدیمی، آن را یک‌دفعه عوض نکن؛ یک پروکسی جلو بگذار که درخواست‌ها را کم‌کم به سیستم جدید می‌فرستد. هر بار یک بخش را مهاجرت کن؛ وقتی همه بخش‌ها رفتند، قدیمی را خاموش کن؛ ریسک مهاجرت خیلی کم می‌شود.",
   "code": "func Choose(\n\tpath string, old, new http.Handler) http.Handler {\n\tif strings.HasPrefix(path, \"/v2\") { return new }\n\treturn old\n}"
+ },
+ {
+  "ch": 15,
+  "title": "تراکنش saga",
+  "level": "پیشرفته",
+  "text": "وقتی یک کار چند سرویس را درگیر می‌کند، به‌جای تراکنش سراسری از saga استفاده کن: هر مرحله یک تراکنش محلی است و اگر مرحله‌ای شکست خورد، مرحله‌های قبلی با عمل جبرانی برگردانده می‌شوند؛ پس هر مرحله باید جبران‌پذیر باشد.",
+  "code": "type Step struct{ Do, Undo func() error }\nfunc Pay(o Order) Step {\n\treturn Step{Do: charge, Undo: refund}\n}"
+ },
+ {
+  "ch": 15,
+  "title": "تزریق وابستگی با Wire",
+  "level": "پیشرفته",
+  "text": "به‌جای ساختن وابستگی‌ها با new در داخل کد، آن‌ها را از بیرون تزریق کن؛ Wire در زمان کامپایل گراف وابستگی را می‌سازد و اگر چیزی جا افتاده باشد، قبل از اجرا خطا می‌دهد. در تست هم وابستگی تقلبی می‌گذاری.",
+  "code": "type Server struct{ DB *sql.DB }\nfunc NewServer(db *sql.DB) *Server {\n\treturn &Server{DB: db}\n}\nvar Set = wire.NewSet(NewServer, NewDB)"
+ },
+ {
+  "ch": 15,
+  "title": "الگوی mediator",
+  "level": "پیشرفته",
+  "text": "وقتی چند جزء مستقیم با هم حرف می‌زنند و همه به همه وصل‌اند، یک واسط (mediator) وسط بگذار که پیام‌ها از آن رد شوند؛ اجزا فقط واسط را می‌شناسند و از هم بی‌خبرند. اضافه کردن جزء جدید، بقیه را دست نمی‌زند.",
+  "code": "type Mediator struct{ parts []Part }\nfunc (m *Mediator) Send(from Part, msg string) {\n\tfor _, p := range m.parts {\n\t\tif p != from { p.Receive(msg) }\n\t}\n}"
+ },
+ {
+  "ch": 15,
+  "title": "ماشین حالت",
+  "level": "پیشرفته",
+  "text": "وقتی یک موجودیت چند وضعیت دارد و گذر بینشان قانون دارد، وضعیت را یک عدد یا رشته نگه ندار؛ یک ماشین حالت بساز که گذرهای مجاز را جدول کند. گذر غیرمجاز همان‌جا خطا می‌دهد و وضعیت نامعتبر هیچ‌وقت ساخته نمی‌شود.",
+  "code": "type State string\nconst Idle, Paid State = \"idle\", \"paid\"\nfunc (s State) CanGo(to State) bool {\n\treturn s == Idle && to == Paid\n}"
+ },
+ {
+  "ch": 15,
+  "title": "الگوی composite",
+  "level": "پیشرفته",
+  "text": "وقتی ساختار درختی داری (مثلاً دسته‌بندی یا منو) و می‌خواهی با یک برگ و یک شاخه یک‌جور رفتار کنی، هر دو را پشت یک واسط بگذار؛ شاخه لیستی از بچه‌ها دارد و برگ ندارد. کد مصرف‌کننده فرق برگ و شاخه را نمی‌فهمد.",
+  "code": "type Node interface{ Size() int }\ntype Branch struct{ Kids []Node }\nfunc (b Branch) Size() int {\n\tn := 0\n\tfor _, k := range b.Kids { n += k.Size() }\n\treturn n\n}"
+ },
+ {
+  "ch": 15,
+  "title": "الگوی sidecar",
+  "level": "پیشرفته",
+  "text": "وقتی همه سرویس‌ها به یک قابلیت مشترک نیاز دارند (لاگ، متریک، احراز هویت) آن را در یک فرایند همراه (sidecar) کنار هر سرویس بگذار؛ سرویس اصلی فقط با sidecar خودش حرف می‌زند و از زیرساخت بی‌خبر است. ارتقای قابلیت، کد سرویس‌ها را عوض نمی‌کند.",
+  "code": "type Sidecar struct{ Port int }\nfunc (s Sidecar) Auth(t string) bool {\n\treturn t != \"\"\n}"
+ },
+ {
+  "ch": 15,
+  "title": "پرچم ویژگی",
+  "level": "پیشرفته",
+  "text": "قابلیت جدید را پشت یک پرچم بگذار تا بدون دیپلوی دوباره بتوانی آن را برای همه یا فقط چند کاربر روشن و خاموش کنی؛ اگر چیزی خراب شد، پرچم را خاموش می‌کنی نه اینکه نسخه را برگردانی. پرچم‌های قدیمی را هم به‌موقع جمع کن.",
+  "code": "type Flags struct{ NewUI bool }\nfunc (f Flags) On(name string) bool {\n\tif name == \"new-ui\" { return f.NewUI }\n\treturn false\n}"
  }
 ];
