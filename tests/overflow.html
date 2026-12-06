@@ -25,8 +25,8 @@
     var cls = 'a7 ' + (odd ? 'odd' : 'even');
     var punch = '<span class="punch p1"></span><span class="punch p2"></span>';
     var foot = '<div class="pg-foot">' + page.num + ' از ' + total + '</div>';
-    if (page.kind === 'blank') return '<div class="' + cls + ' blank">' + punch + foot + '</div>';
-    if (page.kind === 'cover') return '<div class="' + cls + ' cover">' + punch + '<h4>کتابچه آموزش گو</h4><div class="cover-sub">خلاصه ۴۸۰ درس</div><div class="cover-meta">' + (total - 1) + ' درس</div>' + foot + '</div>';
+    if (page.kind === 'blank') return '<div class="' + cls + ' blank">' + punch + '</div>';
+    if (page.kind === 'cover') return '<div class="' + cls + ' cover">' + punch + '<h4>کتابچه آموزش گو</h4><div class="cover-sub">۱۰۰ نکته و ترفند</div><div class="cover-meta">' + (total - 1) + ' نکته</div>' + foot + '</div>';
     var l = page.lesson;
     var ch = B.chapters.find(function (c) { return c.id === l.ch; });
     return '<div class="' + cls + '" data-lesson="' + l.id + '">' + punch +
@@ -34,13 +34,35 @@
       '<h4>' + l.id + '. ' + esc(l.title) + '</h4></div>' +
       '<p class="pg-text">' + esc(l.text) + '</p>' +
       '<pre class="pg-code">' + esc(l.code) + '</pre>' +
-      '<p class="pg-tip"><b>نکته گوفر:</b> ' + esc(l.tip) + '</p>' + foot + '</div>';
+      (l.tip ? '<p class="pg-tip"><b>نکته گوفر:</b> ' + esc(l.tip) + '</p>' : '') + foot + '</div>';
   }
-  fetch('../styles.css').then(function (r) { return r.text(); }).then(function (css) {
-    // قانون‌های چاپ را روی صفحه هم اعمال کن تا بتوان سرریز را اندازه گرفت
+  // قانون‌های چاپ را روی صفحه هم اعمال کن تا بتوان سرریز را اندازه گرفت.
+  // به‌جای fetch (که زیر virtual-time گاهی اصلاً شروع نمی‌شد)، قانون‌ها را از همان
+  // شیوه‌نامه لینک‌شده می‌خوانیم — هم‌منشأ است و cssRules در دسترس است.
+  function applyPrintCss() {
+    var ss = null;
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      var sh = document.styleSheets[i];
+      if (sh.href && sh.href.indexOf('styles.css') !== -1) { ss = sh; break; }
+    }
+    if (!ss) { document.getElementById('result').textContent = JSON.stringify({ error: 'styles.css not found' }); return false; }
+    var cssText = '';
+    var rules = ss.cssRules;
+    for (var j = 0; j < rules.length; j++) {
+      var r = rules[j];
+      if (r.type === 4) { // CSSMediaRule — در اینجا فقط @media print
+        for (var k = 0; k < r.cssRules.length; k++) cssText += r.cssRules[k].cssText + '\n';
+      } else {
+        cssText += r.cssText + '\n';
+      }
+    }
     var s = document.createElement('style');
-    s.textContent = css.replace('@media print', '@media all');
+    s.textContent = cssText;
     document.head.appendChild(s);
+    return true;
+  }
+  function run() {
+    if (!applyPrintCss()) return;
     var pages = buildPages(), total = pages.length;
     var padded = pages.slice();
     while (padded.length % IMPOSE.PER_SHEET !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
@@ -59,9 +81,22 @@
       setTimeout(function () {
         var cells = document.querySelectorAll('.a7');
         var over = [], punchBad = [], totalCells = cells.length;
+        var fills = [], fillRows = [], worstFill = { fill: 2, lesson: null };
         cells.forEach(function (el) {
           var d = el.scrollHeight - el.clientHeight;
           if (d > 2) over.push({ lesson: el.getAttribute('data-lesson') || el.className, overPx: d });
+          // پر بودن واقعی صفحه: پایین‌ترین فرزند در جریان (بدون فوتر و پانچ) نسبت به ارتفاع سلول
+          var bottom = 0;
+          Array.prototype.forEach.call(el.children, function (ch) {
+            if (ch.classList.contains('pg-foot') || ch.classList.contains('punch')) return;
+            bottom = Math.max(bottom, ch.offsetTop + ch.offsetHeight);
+          });
+          var fill = bottom / el.clientHeight;
+          if (!el.classList.contains('blank') && !el.classList.contains('cover')) {
+            fills.push(fill);
+            fillRows.push({ fill: +fill.toFixed(2), lesson: el.getAttribute('data-lesson') });
+            if (fill < worstFill.fill) worstFill = { fill: +fill.toFixed(2), lesson: el.getAttribute('data-lesson') };
+          }
           var ps = el.querySelectorAll('.punch');
           if (ps.length !== 2) punchBad.push({ lesson: el.getAttribute('data-lesson'), punches: ps.length });
           ps.forEach(function (p, pi) {
@@ -75,13 +110,20 @@
             if (Math.abs(dist - 6) > 0.6 || Math.abs(my - wantY) > 1) punchBad.push({ lesson: el.getAttribute('data-lesson'), dist: +dist.toFixed(2), y: +my.toFixed(2), odd: isOdd });
           });
         });
+        fills.sort(function (a, b) { return a - b; });
+        fillRows.sort(function (a, b) { return a.fill - b.fill; });
+        var fillMean = fills.length ? +(fills.reduce(function (a, b) { return a + b; }, 0) / fills.length).toFixed(2) : 0;
         document.getElementById('result').textContent = JSON.stringify({
           totalCells: totalCells, sheets: sheets.length, overflowCount: over.length,
-          overflow: over.slice(0, 10), punchBadCount: punchBad.length, punchBad: punchBad.slice(0, 10)
+          overflow: over.slice(0, 10), punchBadCount: punchBad.length, punchBad: punchBad.slice(0, 10),
+          fillMin: fills.length ? +fills[0].toFixed(2) : 0, fillMean: fillMean, worstFill: worstFill,
+          thinnest: fillRows.slice(0, 12)
         });
       }, 300);
     });
-  });
+  }
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', run);
 })();
 </script>
 </body>
