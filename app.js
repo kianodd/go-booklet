@@ -1,4 +1,4 @@
-/* کتابچه آموزش گو — انتخاب درس‌ها و ساخت چیدمان چاپ A4 دورو (۴ صفحه A6 در هر رو) */
+/* کتابچه نکته‌ها و ترفندهای گو — انتخاب نکته‌ها و ساخت چیدمان چاپ A4 (دورو یا یک‌رو روی برگه باطله) */
 (function () {
   'use strict';
   var B = window.BOOKLET;
@@ -18,6 +18,12 @@
     if (Array.isArray(saved) && saved.length) selected = new Set(saved.filter(function (id) { return B.lessons.some(function (l) { return l.id === id; }); }));
   } catch (e) {}
   var coverOn = true, punchOn = true, query = '';
+  var printMode = 'duplex'; // 'duplex' = دورو، 'single' = یک‌رو روی برگه باطله
+  // حالت چاپ را می‌شود با ?mode=single در آدرس هم انتخاب کرد (برای اشتراک‌گذاری و تست)
+  try {
+    var modeParam = new URLSearchParams(location.search).get('mode');
+    if (modeParam === 'single' || modeParam === 'duplex') printMode = modeParam;
+  } catch (e) {}
 
   function save() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(Array.from(selected))); } catch (e) {}
@@ -34,61 +40,71 @@
   }
 
   function a7Html(page, total) {
-    var odd = page.num % 2 === 1;
+    // در حالت یک‌رو همه صفحه‌ها یک‌طرف چاپ می‌شوند، پس لبه صحافی همه‌شان راست است
+    // تا دایره‌های پانچ روی هم بیفتند؛ در حالت دورو فرد راست، زوج چپ است.
+    var odd = printMode === 'single' ? true : page.num % 2 === 1;
     var cls = 'a7 ' + (odd ? 'odd' : 'even');
     var punch = punchOn ? '<span class="punch p1" aria-hidden="true"></span><span class="punch p2" aria-hidden="true"></span>' : '';
     var foot = '<div class="pg-foot">' + faNum(page.num) + ' از ' + faNum(total) + '</div>';
     if (page.kind === 'blank') {
-      return '<div class="' + cls + ' blank">' + punch + foot + '</div>';
+      return '<div class="' + cls + ' blank">' + punch + '</div>';
     }
     if (page.kind === 'cover') {
+      var modeLine = printMode === 'single' ? 'چاپ یک‌رو • روی برگه باطله • کاغذ A4' : 'چاپ دورو • Flip on long edge • کاغذ A4';
       return '<div class="' + cls + ' cover">' + punch +
-        '<h4>کتابچه آموزش گو</h4>' +
-        '<div class="cover-sub">از صفر تا صد، قدم‌به‌قدم — خلاصه ۴۸۰ درس</div>' +
-        '<div class="cover-meta">' + faNum(total - 1) + ' درس انتخاب‌شده<br>چاپ دورو • Flip on long edge • کاغذ A4<br>برش از خط‌های خاکستری • پانچ از روی دو دایره</div>' +
+        '<h4>کتابچه نکته‌ها و ترفندهای گو</h4>' +
+        '<div class="cover-sub">۱۰۰ نکته و ترفند، هر نکته یک صفحه A7</div>' +
+        '<div class="cover-meta">' + faNum(total - 1) + ' نکته انتخاب‌شده<br>' + modeLine + '<br>برش از خط‌های خاکستری • پانچ از روی دو دایره</div>' +
         foot + '</div>';
     }
     var l = page.lesson;
     var ch = B.chapters.find(function (c) { return c.id === l.ch; });
+    var tipHtml = l.tip ? '<p class="pg-tip"><b>نکته گوفر:</b> ' + esc(l.tip) + '</p>' : '';
     return '<div class="' + cls + '">' + punch +
       '<div class="pg-head"><div class="pg-ch">فصل ' + faNum(l.ch) + ' • ' + esc(ch ? ch.title : '') + ' • ' + esc(l.level) + '</div>' +
       '<h4>' + faNum(l.id) + '. ' + esc(l.title) + '</h4></div>' +
       '<p class="pg-text">' + esc(l.text) + '</p>' +
       '<pre class="pg-code">' + esc(l.code) + '</pre>' +
-      '<p class="pg-tip"><b>نکته گوفر:</b> ' + esc(l.tip) + '</p>' +
+      tipHtml +
       foot + '</div>';
   }
 
   function renderPrint() {
     var pages = buildPages();
     var total = pages.length;
+    var perSheet = IMPOSE.perSheet(printMode);
     var padded = pages.slice();
-    while (padded.length % IMPOSE.PER_SHEET !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
-    var sheets = IMPOSE.buildSheets(padded.length);
+    while (padded.length % perSheet !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    var sheets = IMPOSE.buildSheets(padded.length, printMode);
     var html = '';
     sheets.forEach(function (sh) {
       html += '<div class="sheet">';
       sh.front.forEach(function (idx) { html += a7Html(padded[idx], total); });
-      html += '</div><div class="sheet">';
-      sh.back.forEach(function (idx) { html += a7Html(padded[idx], total); });
       html += '</div>';
+      if (sh.back) {
+        html += '<div class="sheet">';
+        sh.back.forEach(function (idx) { html += a7Html(padded[idx], total); });
+        html += '</div>';
+      }
     });
     document.getElementById('printArea').innerHTML = html;
-    return { pages: total, sheets: sheets.length };
+    return { pages: total, sheets: sheets.length, pdfPages: printMode === 'single' ? sheets.length : sheets.length * 2 };
   }
 
   function renderStats() {
     var info = renderPrint();
+    var sheetLabel = printMode === 'single' ? 'برگ A4 یک‌رو' : 'برگ A4 دورو';
     document.getElementById('stats').innerHTML =
-      '<span class="stat"><b>' + faNum(selected.size) + '</b> درس انتخاب‌شده</span>' +
+      '<span class="stat"><b>' + faNum(selected.size) + '</b> نکته انتخاب‌شده</span>' +
       '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه A7</span>' +
-      '<span class="stat"><b>' + faNum(info.sheets) + '</b> برگ A4 دورو</span>' +
-      '<span class="stat">PDF: <b>' + faNum(info.sheets * 2) + '</b> صفحه A4</span>';
+      '<span class="stat"><b>' + faNum(info.sheets) + '</b> ' + sheetLabel + '</span>' +
+      '<span class="stat">PDF: <b>' + faNum(info.pdfPages) + '</b> صفحه A4</span>';
     // پیش‌نمایش برگ اول
     var pages = buildPages();
+    var perSheet = IMPOSE.perSheet(printMode);
     var padded = pages.slice();
-    while (padded.length % IMPOSE.PER_SHEET !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
-    var sh = IMPOSE.buildSheets(padded.length)[0];
+    while (padded.length % perSheet !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    var sh = IMPOSE.buildSheets(padded.length, printMode)[0];
     function cellLabel(idx) {
       var p = padded[idx];
       return p.kind === 'blank' ? 'خالی' : faNum(p.num);
@@ -96,9 +112,17 @@
     document.getElementById('miniFront').innerHTML = sh.front.map(function (i) {
       return '<div class="mini-cell' + (padded[i].kind === 'blank' ? ' blank' : '') + '">' + cellLabel(i) + '</div>';
     }).join('');
-    document.getElementById('miniBack').innerHTML = sh.back.map(function (i) {
-      return '<div class="mini-cell' + (padded[i].kind === 'blank' ? ' blank' : '') + '">' + cellLabel(i) + '</div>';
-    }).join('');
+    document.getElementById('miniBackWrap').style.display = sh.back ? '' : 'none';
+    if (sh.back) {
+      document.getElementById('miniBack').innerHTML = sh.back.map(function (i) {
+        return '<div class="mini-cell' + (padded[i].kind === 'blank' ? ' blank' : '') + '">' + cellLabel(i) + '</div>';
+      }).join('');
+    }
+    document.getElementById('sheetHint').innerHTML = printMode === 'single'
+      ? 'در حالت یک‌رو، هر برگ A4 فقط ۸ صفحه A7 دارد و پشت برگ خالی می‌ماند. بعد از برش، برگه‌ها را به ترتیب سطری روی هم بگذار: <strong>ردیف اول چپ، راست؛ ردیف دوم چپ، راست؛ و همین‌طور تا ردیف چهارم</strong>.'
+      : 'روی برگ A4، جلو و پشت، ۲ ستون در ۴ ردیف صفحه A7 است. بعد از برش، برگه‌ها را به ترتیب سطری روی هم بگذار: <strong>ردیف اول چپ، راست؛ ردیف دوم چپ، راست؛ و همین‌طور تا ردیف چهارم</strong>.';
+    document.getElementById('guideDuplex').hidden = printMode !== 'duplex';
+    document.getElementById('guideSingle').hidden = printMode !== 'single';
   }
 
   function renderChapters() {
@@ -170,9 +194,13 @@
   });
   document.getElementById('coverOpt').addEventListener('change', function (e) { coverOn = e.target.checked; refresh(); });
   document.getElementById('punchOpt').addEventListener('change', function (e) { punchOn = e.target.checked; refresh(); });
+  document.querySelectorAll('input[name="printMode"]').forEach(function (r) {
+    r.checked = r.value === printMode;
+    r.addEventListener('change', function () { printMode = document.querySelector('input[name="printMode"]:checked').value; refresh(); });
+  });
   document.getElementById('searchInput').addEventListener('input', function (e) { query = e.target.value; renderChapters(); });
   document.getElementById('printBtn').addEventListener('click', function () {
-    if (!selected.size) { alert('اول حداقل یک درس را انتخاب کن.'); return; }
+    if (!selected.size) { alert('اول حداقل یک نکته را انتخاب کن.'); return; }
     renderStats();
     setTimeout(function () { window.print(); }, 50);
   });
@@ -182,7 +210,7 @@
   var viewerIdx = 0;
   function openViewer(pageNum) {
     var pages = buildPages();
-    if (!pages.length) { alert('اول حداقل یک درس را انتخاب کن.'); return; }
+    if (!pages.length) { alert('اول حداقل یک نکته را انتخاب کن.'); return; }
     viewerIdx = 0;
     if (pageNum) {
       var i = pages.findIndex(function (p) { return p.num === pageNum; });
