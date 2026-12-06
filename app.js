@@ -3,7 +3,9 @@
   'use strict';
   var B = window.BOOKLET;
   var IMPOSE = window.BOOKLET_IMPOSE;
-  var LS_KEY = 'gobooklet-sel-v1';
+  var LS_KEY = 'gobooklet-sel-v2'; // v2: شماره نکته‌ها در نسخه ۱٫۴٫۰ از اول شماره‌گذاری شدند
+  var DENSITY_KEY = 'gobooklet-density-v1';
+  var MODE_KEY = 'gobooklet-mode-v1';
 
   function faNum(n) {
     return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; });
@@ -19,24 +21,44 @@
   } catch (e) {}
   var coverOn = true, punchOn = true, query = '';
   var printMode = 'duplex'; // 'duplex' = دورو، 'single' = یک‌رو روی برگه باطله
-  // حالت چاپ را می‌شود با ?mode=single در آدرس هم انتخاب کرد (برای اشتراک‌گذاری و تست)
+  var density = 1; // تعداد نکته در هر صفحه A7: ۱، ۲، ۴، ۶، ۸ یا ۱۰
+  // حالت چاپ و تراکم را می‌شود با ?mode=single و ?density=4 در آدرس هم انتخاب کرد
   try {
     var modeParam = new URLSearchParams(location.search).get('mode');
     if (modeParam === 'single' || modeParam === 'duplex') printMode = modeParam;
+    var savedMode = localStorage.getItem(MODE_KEY);
+    if (modeParam !== 'single' && modeParam !== 'duplex' && (savedMode === 'single' || savedMode === 'duplex')) printMode = savedMode;
+    var densityParam = +(new URLSearchParams(location.search).get('density') || 0);
+    var savedDensity = +(localStorage.getItem(DENSITY_KEY) || 0);
+    if ([1, 2, 4, 6, 8, 10].indexOf(densityParam) !== -1) density = densityParam;
+    else if ([1, 2, 4, 6, 8, 10].indexOf(savedDensity) !== -1) density = savedDensity;
   } catch (e) {}
 
   function save() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(Array.from(selected))); } catch (e) {}
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(Array.from(selected)));
+      localStorage.setItem(DENSITY_KEY, String(density));
+      localStorage.setItem(MODE_KEY, printMode);
+    } catch (e) {}
   }
 
-  // صفحه‌های کتابچه به ترتیب ساده به سخت (id صعودی)، صرف‌نظر از ترتیب کلیک
+  // صفحه‌های کتابچه به ترتیب ساده به سخت (id صعودی)، صرف‌نظر از ترتیب کلیک؛
+  // هر صفحه تا density نکته دارد (۱ = هر نکته یک صفحه، مثل قبل)
   function buildPages() {
     var pages = [];
     if (coverOn) pages.push({ kind: 'cover', num: pages.length + 1 });
-    B.lessons.filter(function (l) { return selected.has(l.id); })
-      .sort(function (a, b) { return a.id - b.id; })
-      .forEach(function (l) { pages.push({ kind: 'lesson', lesson: l, num: pages.length + 1 }); });
+    var lessons = B.lessons.filter(function (l) { return selected.has(l.id); })
+      .sort(function (a, b) { return a.id - b.id; });
+    IMPOSE.groupPages(lessons.length, density).forEach(function (group) {
+      pages.push({ kind: 'page', tips: group.map(function (i) { return lessons[i]; }), num: pages.length + 1 });
+    });
     return pages;
+  }
+
+  function tipHeadHtml(l) {
+    var ch = B.chapters.find(function (c) { return c.id === l.ch; });
+    return '<div class="pg-head"><div class="pg-ch">فصل ' + faNum(l.ch) + ' • ' + esc(ch ? ch.title : '') + ' • ' + esc(l.level) + '</div>' +
+      '<h4>' + faNum(l.id) + '. ' + esc(l.title) + '</h4></div>';
   }
 
   function a7Html(page, total) {
@@ -45,27 +67,28 @@
     var odd = printMode === 'single' ? true : page.num % 2 === 1;
     var cls = 'a7 ' + (odd ? 'odd' : 'even');
     var punch = punchOn ? '<span class="punch p1" aria-hidden="true"></span><span class="punch p2" aria-hidden="true"></span>' : '';
-    var foot = '<div class="pg-foot">' + faNum(page.num) + ' از ' + faNum(total) + '</div>';
+    var foot = '<div class="pg-foot">' + faNum(page.num) + '</div>';
     if (page.kind === 'blank') {
       return '<div class="' + cls + ' blank">' + punch + '</div>';
     }
     if (page.kind === 'cover') {
-      var modeLine = printMode === 'single' ? 'چاپ یک‌رو • روی برگه باطله • کاغذ A4' : 'چاپ دورو • Flip on long edge • کاغذ A4';
       return '<div class="' + cls + ' cover">' + punch +
         '<h4>کتابچه نکته‌ها و ترفندهای گو</h4>' +
-        '<div class="cover-sub">۱۰۰ نکته و ترفند، هر نکته یک صفحه A7</div>' +
-        '<div class="cover-meta">' + faNum(total - 1) + ' نکته انتخاب‌شده<br>' + modeLine + '<br>برش از خط‌های خاکستری • پانچ از روی دو دایره</div>' +
         foot + '</div>';
     }
-    var l = page.lesson;
-    var ch = B.chapters.find(function (c) { return c.id === l.ch; });
-    var tipHtml = l.tip ? '<p class="pg-tip"><b>نکته گوفر:</b> ' + esc(l.tip) + '</p>' : '';
-    return '<div class="' + cls + '">' + punch +
-      '<div class="pg-head"><div class="pg-ch">فصل ' + faNum(l.ch) + ' • ' + esc(ch ? ch.title : '') + ' • ' + esc(l.level) + '</div>' +
-      '<h4>' + faNum(l.id) + '. ' + esc(l.title) + '</h4></div>' +
+    // صفحه چندنکته‌ای (تراکم ۲ به بالا): هر نکته یک بلوک فشرده؛ متن و کد با CSS بریده می‌شوند
+    if (page.tips.length > 1) {
+      return '<div class="' + cls + ' multi d' + density + '">' + punch +
+        page.tips.map(function (l) {
+          var codeHtml = density === 2 ? '<pre class="tip-code">' + esc(l.code) + '</pre>' : '';
+          return '<div class="tip">' + tipHeadHtml(l) +
+            '<p class="tip-text">' + esc(l.text) + '</p>' + codeHtml + '</div>';
+        }).join('') + foot + '</div>';
+    }
+    var l = page.tips[0];
+    return '<div class="' + cls + '">' + punch + tipHeadHtml(l) +
       '<p class="pg-text">' + esc(l.text) + '</p>' +
       '<pre class="pg-code">' + esc(l.code) + '</pre>' +
-      tipHtml +
       foot + '</div>';
   }
 
@@ -96,7 +119,7 @@
     var sheetLabel = printMode === 'single' ? 'برگ A4 یک‌رو' : 'برگ A4 دورو';
     document.getElementById('stats').innerHTML =
       '<span class="stat"><b>' + faNum(selected.size) + '</b> نکته انتخاب‌شده</span>' +
-      '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه A7</span>' +
+      '<span class="stat"><b>' + faNum(info.pages) + '</b> صفحه A7' + (density > 1 ? ' (' + faNum(density) + ' نکته در هر صفحه)' : '') + '</span>' +
       '<span class="stat"><b>' + faNum(info.sheets) + '</b> ' + sheetLabel + '</span>' +
       '<span class="stat">PDF: <b>' + faNum(info.pdfPages) + '</b> صفحه A4</span>';
     // پیش‌نمایش برگ اول
@@ -163,7 +186,8 @@
       sec.querySelectorAll('[data-show]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var pages = buildPages();
-          var pg = pages.find(function (p) { return p.lesson && p.lesson.id === +btn.getAttribute('data-show'); });
+          var want = +btn.getAttribute('data-show');
+          var pg = pages.find(function (p) { return p.tips && p.tips.some(function (t) { return t.id === want; }); });
           openViewer(pg ? pg.num : null);
         });
       });
@@ -196,7 +220,11 @@
   document.getElementById('punchOpt').addEventListener('change', function (e) { punchOn = e.target.checked; refresh(); });
   document.querySelectorAll('input[name="printMode"]').forEach(function (r) {
     r.checked = r.value === printMode;
-    r.addEventListener('change', function () { printMode = document.querySelector('input[name="printMode"]:checked').value; refresh(); });
+    r.addEventListener('change', function () { printMode = document.querySelector('input[name="printMode"]:checked').value; save(); refresh(); });
+  });
+  document.querySelectorAll('input[name="density"]').forEach(function (r) {
+    r.checked = +r.value === density;
+    r.addEventListener('change', function () { density = +document.querySelector('input[name="density"]:checked').value; save(); refresh(); });
   });
   document.getElementById('searchInput').addEventListener('input', function (e) { query = e.target.value; renderChapters(); });
   document.getElementById('printBtn').addEventListener('click', function () {
