@@ -8,10 +8,11 @@ global.window = {};
 eval(fs.readFileSync(__dirname + '/../booklet-data.js', 'utf8'));
 const B = window.BOOKLET;
 
-// ۱) داده کامل است: ۱۰۰ نکته، ۱۰ فصل، هر فصل ۱۰ نکته
-assert.strictEqual(B.lessons.length, 100, 'tips');
-assert.strictEqual(B.chapters.length, 10, 'chapters');
-assert.deepStrictEqual(B.lessons.map(l => l.id), Array.from({ length: 100 }, (_, i) => i + 1), 'ids 1..100 in order');
+// ۱) داده کامل است: ۱۰۰۰ نکته، ۱۵ فصل، هر فصل تعداد مشخص
+assert.strictEqual(B.lessons.length, 1000, 'tips');
+assert.strictEqual(B.chapters.length, 15, 'chapters');
+assert.deepStrictEqual(B.lessons.map(l => l.id), Array.from({ length: 1000 }, (_, i) => i + 1), 'ids 1..1000 in order');
+const EXPECTED_PER_CH = { 1: 60, 2: 50, 3: 50, 4: 50, 5: 50, 6: 70, 7: 69, 8: 60, 9: 51, 10: 70, 11: 90, 12: 90, 13: 100, 14: 80, 15: 60 };
 for (const l of B.lessons) {
   assert.ok(l.text && l.text.length >= 100 && l.text.length <= 265, `tip ${l.id} text ${l.text.length}`);
   assert.ok(l.code && l.code.split('\n').length >= 3 && l.code.split('\n').length <= 8, `tip ${l.id} code lines`);
@@ -22,16 +23,18 @@ for (const l of B.lessons) {
   if (open > close) assert.ok(l.code.includes('…'), `tip ${l.id} truncated code needs ellipsis`);
 }
 for (const c of B.chapters) {
-  assert.strictEqual(B.lessons.filter(l => l.ch === c.id).length, 10, `chapter ${c.id} has 10 tips`);
+  assert.strictEqual(B.lessons.filter(l => l.ch === c.id).length, EXPECTED_PER_CH[c.id], `chapter ${c.id} has ${EXPECTED_PER_CH[c.id]} tips`);
 }
+// عنوان تکراری نباشد
+assert.strictEqual(new Set(B.lessons.map(l => l.title)).size, 1000, 'titles unique');
 
 // ۲) چیدمان دورو: بعد از برش و چیدن به ترتیب سطری، ترتیب صفحه‌ها ۰ تا N-1 است
 for (const n of [1, 15, 16, 17, 100, 101]) {
   assert.deepStrictEqual(impose.stackingOrder(n, 'duplex'), Array.from({ length: n }, (_, i) => i), `duplex stacking ${n}`);
 }
 // ۳) هر برگ دورو ۱۶ صفحه دارد و پشت، آینه جلو است (ستون‌ها جابه‌جا می‌شوند)
-const sheets = impose.buildSheets(101, 'duplex');
-assert.strictEqual(sheets.length, 7, '101 pages duplex = 7 sheets');
+const sheets = impose.buildSheets(1001, 'duplex');
+assert.strictEqual(sheets.length, 63, '1001 pages duplex = 63 sheets');
 assert.deepStrictEqual(sheets[0].front, [0, 2, 4, 6, 8, 10, 12, 14]);
 assert.deepStrictEqual(sheets[0].back, [3, 1, 7, 5, 11, 9, 15, 13]);
 
@@ -39,18 +42,28 @@ assert.deepStrictEqual(sheets[0].back, [3, 1, 7, 5, 11, 9, 15, 13]);
 for (const n of [1, 8, 9, 100, 101]) {
   assert.deepStrictEqual(impose.stackingOrder(n, 'single'), Array.from({ length: n }, (_, i) => i), `single stacking ${n}`);
 }
-const sSheets = impose.buildSheets(101, 'single');
-assert.strictEqual(sSheets.length, 13, '101 pages single = 13 sheets');
+const sSheets = impose.buildSheets(1001, 'single');
+assert.strictEqual(sSheets.length, 126, '1001 pages single = 126 sheets');
 assert.deepStrictEqual(sSheets[0].front, [0, 1, 2, 3, 4, 5, 6, 7]);
 assert.strictEqual(sSheets[0].back, null, 'single sheet has no back');
-assert.deepStrictEqual(sSheets[12].front, [96, 97, 98, 99, 100, 101, 102, 103], 'last single sheet');
+assert.deepStrictEqual(sSheets[125].front, [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007], 'last single sheet');
 assert.strictEqual(impose.perSheet('single'), 8, 'perSheet single');
 assert.strictEqual(impose.perSheet('duplex'), 16, 'perSheet duplex');
 
+// ۴٫۵) گروه‌بندی نکته‌ها در صفحه‌ها بر اساس تراکم (۱، ۲، ۴، ۶، ۸، ۱۰ نکته در هر صفحه A7)
+assert.strictEqual(impose.groupPages(1000, 1).length, 1000, 'density 1: 1000 pages');
+assert.strictEqual(impose.groupPages(1000, 2).length, 500, 'density 2: 500 pages');
+assert.strictEqual(impose.groupPages(1000, 4).length, 250, 'density 4: 250 pages');
+assert.strictEqual(impose.groupPages(1000, 6).length, 167, 'density 6: 167 pages');
+assert.strictEqual(impose.groupPages(1000, 8).length, 125, 'density 8: 125 pages');
+assert.strictEqual(impose.groupPages(1000, 10).length, 100, 'density 10: 100 pages');
+assert.deepStrictEqual(impose.groupPages(5, 2), [[0, 1], [2, 3], [4]], 'groupPages remainder');
+assert.deepStrictEqual(impose.groupPages(0, 4), [], 'groupPages empty');
+
 // ۵) برآورد ارتفاع هر صفحه A7: پر باشد (≥۵۰) و جا شود (≤۶۴) — مثل generate-tips-data.js
 function estHeight(text, code) {
-  const tl = Math.ceil(text.length / 50);
-  const cl = code.split('\n').reduce((a, ln) => a + Math.max(1, Math.ceil(ln.length / 52)), 0);
+  const tl = Math.ceil(text.length / 46);
+  const cl = code.split('\n').reduce((a, ln) => a + Math.max(1, Math.ceil(ln.length / 49)), 0);
   return 16 + tl * 5.75 + cl * 3.95;
 }
 let worst = { h: 0, id: 0 }, emptiest = { h: 999, id: 0 };
@@ -79,11 +92,18 @@ assert.ok(html.includes('id="viewer"'), 'viewer overlay');
 assert.ok(html.includes('id="viewerFsBtn"'), 'fullscreen button');
 assert.ok(html.includes('name="printMode" value="single"'), 'single-sided mode option');
 assert.ok(html.includes('id="guideSingle"'), 'single-sided guide');
+assert.ok(html.includes('name="density" value="10"'), 'density 10 option');
+assert.ok(html.includes('name="density" value="1"'), 'density 1 option');
 assert.ok(!html.includes('نکته گوفر'), 'no gopher tip in UI');
 const appJs = fs.readFileSync(__dirname + '/../app.js', 'utf8');
 assert.ok(appJs.includes('function openViewer'), 'openViewer');
 assert.ok(appJs.includes('requestFullscreen'), 'fullscreen toggle');
 assert.ok(appJs.includes("printMode === 'single'"), 'single mode handling');
+assert.ok(appJs.includes('groupPages'), 'density grouping');
+assert.ok(appJs.includes('density === 2'), 'code shown only at density 2');
+assert.ok(css.includes('.a7.multi'), 'multi-tip page styles');
+assert.ok(/\.a7 \.pg-code\{[^}]*tab-size:2/.test(css), 'code tab-size 2 so indented lines do not wrap');
+assert.ok(css.includes('-webkit-line-clamp'), 'text clamping for dense pages');
 assert.ok(css.indexOf('.a7{') !== -1 && css.indexOf('.a7{') < css.indexOf('@media print'), 'a7 rules must live outside @media print so the viewer can use them');
 
-console.log(`SMOKE OK: 100 tips, 10 chapters, 7 duplex sheets / 13 single sheets, est height ${emptiest.h.toFixed(1)}–${worst.h.toFixed(1)}mm (emptiest tip ${emptiest.id}, fullest tip ${worst.id})`);
+console.log(`SMOKE OK: 1000 tips, 15 chapters, 63 duplex sheets / 126 single sheets at density 1, est height ${emptiest.h.toFixed(1)}–${worst.h.toFixed(1)}mm (emptiest tip ${emptiest.id}, fullest tip ${worst.id})`);
