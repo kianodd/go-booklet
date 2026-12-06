@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>کتابچه آموزش گو — چاپ A7 دورو</title>
-<meta name="description" content="از ۴۸۰ درس آموزش گولنگ، کتابچه A7 بساز؛ انتخاب درس‌ها، چیدمان درست پشت‌ورو برای برش و چیدن، با دو دایره پانچ ثابت. سیاه‌سفید.">
+<title>کتابچه نکته‌ها و ترفندهای گو — چاپ A7</title>
+<meta name="description" content="۱۰۰ نکته و ترفند گو، هر نکته یک صفحه A7؛ چاپ دورو یا یک‌رو روی برگه باطله، با دو دایره پانچ ثابت. سیاه‌سفید.">
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -12,13 +12,13 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><strong>کتابچه آموزش گو</strong><small>از اپ آموزش گولنگ • ۴۸۰ درس • ۱۸ فصل</small></div>
+  <div class="brand"><strong>کتابچه نکته‌ها و ترفندهای گو</strong><small>۱۰۰ نکته • ۱۰ فصل</small></div>
 </header>
 
 <main id="app">
   <section class="intro">
-    <h1>درس‌ها را انتخاب کن، کتابچه را چاپ کن</h1>
-    <p>هر درس دقیقاً یک صفحه A7 می‌شود: خلاصه متن (حدود ۶۰٪) و یک تیکه کد (حدود ۴۰٪) با نکته گوفر. ترتیب همیشه ساده به سخت است، مثل خود اپ. هر روِ برگ A4 هشت صفحه A7 دارد؛ برگ‌ها را دورو چاپ کن، برش بزن و برگه‌ها را روی هم بگذار؛ ترتیب به‌هم نمی‌خورد.</p>
+    <h1>نکته‌ها را انتخاب کن، کتابچه را چاپ کن</h1>
+    <p>هر نکته یک صفحه A7 می‌شود: توضیح کوتاه و یک تیکه کد، بدون فضای خالی. هر روِ برگ A4 هشت صفحه A7 دارد؛ می‌توانی دورو چاپ کنی یا یک‌رو روی برگه باطله. برگ‌ها را برش بزن و روی هم بگذار؛ ترتیب به‌هم نمی‌خورد.</p>
     <div class="stats" id="stats" aria-live="polite"></div>
   </section>
 
@@ -29,36 +29,47 @@
       <button class="btn" id="selectAllBtn">انتخاب همه</button>
       <button class="btn" id="clearBtn">پاک کردن انتخاب</button>
     </div>
+    <div class="mode-row" role="radiogroup" aria-label="نوع چاپ">
+      <label class="check"><input type="radio" name="printMode" value="duplex" checked> چاپ دورو (کاغذ نو)</label>
+      <label class="check"><input type="radio" name="printMode" value="single"> چاپ یک‌رو — روی برگه باطله (فقط یک طرف برگه سفیده)</label>
+    </div>
     <label class="check"><input type="checkbox" id="coverOpt" checked> صفحه جلد هم باشد</label>
     <label class="check"><input type="checkbox" id="punchOpt" checked> دو دایره پانچ روی همه صفحه‌ها باشد</label>
-    <input id="searchInput" type="search" placeholder="جست‌وجو در درس‌ها… مثلاً چنل یا GORM" aria-label="جست‌وجو در درس‌ها">
+    <input id="searchInput" type="search" placeholder="جست‌وجو در نکته‌ها… مثلاً چنل یا خطا" aria-label="جست‌وجو در نکته‌ها">
   </section>
 
   <section class="preview" id="preview">
     <h2>پیش‌نمایش چیدمان برگ اول</h2>
-    <p class="hint">روی برگ A4، جلو و پشت، ۲ ستون در ۴ ردیف صفحه A7 است. بعد از برش، برگه‌ها را به ترتیب سطری روی هم بگذار: <strong>ردیف اول چپ، راست؛ ردیف دوم چپ، راست؛ و همین‌طور تا ردیف چهارم</strong>.</p>
+    <p class="hint" id="sheetHint"></p>
     <div class="preview-sheets">
       <div><h3>روی برگ</h3><div class="mini-sheet" id="miniFront"></div></div>
-      <div><h3>پشت برگ</h3><div class="mini-sheet" id="miniBack"></div></div>
+      <div id="miniBackWrap"><h3>پشت برگ</h3><div class="mini-sheet" id="miniBack"></div></div>
     </div>
   </section>
 
   <details class="guide" open>
     <summary>راهنمای چاپ، برش و چیدن</summary>
-    <ol>
+    <ol id="guideDuplex">
       <li>دکمه «چاپ / ذخیره PDF» را بزن. برای فایل، مقصد را Save as PDF بگذار؛ برای چاپ مستقیم، پرینتر را انتخاب کن.</li>
       <li>پرینتر را روی <strong>دورو (Duplex)</strong> و <strong>Flip on long edge</strong> بگذار. کاغذ A4، عمودی، بدون تغییر مقیاس (Scale: ۱۰۰٪، بدون Fit to page).</li>
       <li>هر برگ A4 را به ۸ تیکه برش بزن؛ ۲ ستون در ۴ ردیف. خط‌های خاکستری دور هر صفحه، خط برش‌اند.</li>
       <li>برگه‌های هر برگ را به ترتیب سطری، با رو به بالا، روی هم بگذار: ردیف اول چپ بعد راست، ردیف دوم چپ بعد راست، تا ردیف چهارم؛ بعد برگ بعدی را به همان ترتیب رویش بگذار. ترتیب صفحه‌ها درست درمی‌آید.</li>
       <li>برای پانچ، همه برگه‌ها را روی هم بگذار و از روی دو دایره صفحه رویی پانچ کن؛ دایره‌های همه صفحه‌ها دقیقاً روی هم می‌افتند.</li>
     </ol>
+    <ol id="guideSingle" hidden>
+      <li>دکمه «چاپ / ذخیره PDF» را بزن. برای فایل، مقصد را Save as PDF بگذار؛ برای چاپ مستقیم، پرینتر را انتخاب کن.</li>
+      <li>پرینتر را روی <strong>یک‌رو (Single-sided)</strong> بگذار؛ برگه باطله را طوری در سینی بگذار که طرف سفیدش رو به چاپ باشد. کاغذ A4، عمودی، بدون تغییر مقیاس (Scale: ۱۰۰٪، بدون Fit to page).</li>
+      <li>هر برگ A4 را به ۸ تیکه برش بزن؛ ۲ ستون در ۴ ردیف. خط‌های خاکستری دور هر صفحه، خط برش‌اند.</li>
+      <li>برگه‌ها را به ترتیب سطری، با رو به بالا، روی هم بگذار: ردیف اول چپ بعد راست، ردیف دوم چپ بعد راست، تا ردیف چهارم؛ بعد برگ بعدی را به همان ترتیب رویش بگذار. ترتیب صفحه‌ها درست درمی‌آید.</li>
+      <li>برای پانچ، همه برگه‌ها را روی هم بگذار و از روی دو دایره صفحه رویی پانچ کن؛ چون همه صفحه‌ها یک‌رو چاپ شده‌اند، دایره‌ها همه روی یک لبه‌اند و دقیقاً روی هم می‌افتند.</li>
+    </ol>
   </details>
 
   <section id="chapters"></section>
-  <p id="noResults" class="no-results" hidden>درسی با این جست‌وجو پیدا نشد. عبارت دیگری را امتحان کن.</p>
+  <p id="noResults" class="no-results" hidden>نکته‌ای با این جست‌وجو پیدا نشد. عبارت دیگری را امتحان کن.</p>
 
   <footer class="foot">
-    <p>محتوا از اپ آموزش گولنگ (۴۸۰ درس) خلاصه شده است. چاپ سیاه‌سفید؛ هر درس یک صفحه A7.</p>
+    <p>۱۰۰ نکته و ترفند گو، نوشته‌شده برای چاپ سیاه‌سفید؛ هر نکته یک صفحه A7.</p>
   </footer>
 </main>
 
