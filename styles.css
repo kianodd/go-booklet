@@ -29,6 +29,10 @@ h3{font-size:13px;margin:0 0 6px;color:#333}
 .preview .hint{font-size:13px;color:#333;margin:0 0 10px}
 .preview-sheets{display:flex;gap:16px;flex-wrap:wrap}
 .mini-sheet{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);width:150px;height:212px;border:1.5px solid #111;background:#fff;direction:ltr}
+.mini-sheet.div2{grid-template-columns:1fr;grid-template-rows:repeat(2,1fr)}
+.mini-sheet.div4{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,1fr)}
+.mini-sheet.div6{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+.mini-sheet.div12{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr)}
 .mini-cell{border:0.5px solid #999;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;text-align:center;padding:2px}
 .mini-cell.blank{color:#999;font-weight:400}
 .guide{border:1.5px solid #111;border-radius:12px;padding:12px;margin:12px 0;font-size:14px}
@@ -55,13 +59,13 @@ h3{font-size:13px;margin:0 0 6px;color:#333}
 @page{size:A4 portrait;margin:0}
 /* صفحه A7 — هم در چاپ، هم در پیش‌نمایش تمام‌صفحه استفاده می‌شود */
 .a7{position:relative;width:105mm;height:74.25mm;overflow:hidden;border:0.4pt solid #888;background:#fff;direction:rtl;
-    padding:4mm 5mm 3.5mm 5mm;font-family:'Vazirmatn',sans-serif;color:#000}
+    padding:4mm 5mm 3.5mm 5mm;font-family:'Vazirmatn',sans-serif;color:#000;display:flex;flex-direction:column}
 /* لبه صحافی (راست در صفحه فرد، چپ در صفحه زوج) پهن‌تر است تا دو دایره پانچ در فضای خالی بیفتند */
 .a7.odd{padding-right:11mm}
 .a7.even{padding-left:11mm}
 .a7 .punch{position:absolute;width:5mm;height:5mm;margin-top:-2.5mm;border:0.7pt solid #000;border-radius:50%;background:transparent}
-.a7 .punch.p1{top:24.75mm}
-.a7 .punch.p2{top:49.5mm}
+.a7 .punch.p1{top:33.333%}
+.a7 .punch.p2{top:66.666%}
 .a7.odd .punch{right:3.5mm}
 .a7.even .punch{left:3.5mm}
 .a7 .pg-head{border-bottom:0.7pt solid #000;padding-bottom:1mm;margin-bottom:1.5mm}
@@ -81,6 +85,35 @@ h3{font-size:13px;margin:0 0 6px;color:#333}
 .a7.cover .cover-sub{font-size:10pt;margin-top:3mm}
 .a7.cover .cover-meta{font-size:8.5pt;color:#333;margin-top:6mm;line-height:1.8}
 .a7.blank .pg-foot{color:#999}
+/* تقسیم‌بندی (تعداد خانه در هر سمت برگه A4): اندازه خانه و مقیاس فونت صفحه تک‌نکته‌ای.
+   مقیاس متن ≈ ریشه دوم نسبت مساحت خانه (متن با عرض محدود می‌شود: ارتفاع متن با مجذور مقیاس رشد می‌کند)؛
+   مقیاس کد ≤ نسبت عرض خانه تا خط‌های کد نشکنند. صفحه چندنکته‌ای (.multi) فونت‌های چگالی خودش را دارد. */
+.a7.div2{width:210mm;height:148.5mm;justify-content:center}
+.a7.div2 .pg-ch{font-size:16pt}
+.a7.div2 h4{font-size:24pt;line-height:1.4}
+.a7.div2 .pg-text{font-size:21pt;line-height:1.55}
+.a7.div2 .pg-code{font-size:16pt}
+.a7.div2 .pg-foot{font-size:14pt}
+.a7.div2.cover h4{font-size:32pt}
+.a7.div4{width:105mm;height:148.5mm;justify-content:center}
+.a7.div4 .pg-ch{font-size:12.8pt}
+.a7.div4 h4{font-size:19.2pt;line-height:1.4}
+.a7.div4 .pg-text{font-size:16.8pt;line-height:1.55}
+.a7.div4 .pg-foot{font-size:11.2pt}
+.a7.div4.cover h4{font-size:25.6pt}
+.a7.div6{width:105mm;height:99mm;justify-content:center}
+.a7.div6 .pg-ch{font-size:10pt}
+.a7.div6 h4{font-size:15pt;line-height:1.4}
+.a7.div6 .pg-text{font-size:13.1pt;line-height:1.55}
+.a7.div6 .pg-foot{font-size:8.8pt}
+.a7.div6.cover h4{font-size:20pt}
+.a7.div12{width:70mm;height:74.25mm;justify-content:center}
+.a7.div12 .pg-ch{font-size:6.5pt}
+.a7.div12 h4{font-size:9.8pt;line-height:1.4}
+.a7.div12 .pg-text{font-size:8.6pt;line-height:1.55}
+.a7.div12 .pg-code{font-size:5.3pt}
+.a7.div12 .pg-foot{font-size:5.7pt}
+.a7.div12.cover h4{font-size:13pt}
 /* صفحه چندنکته‌ای (تراکم ۲ تا ۱۰): نکته‌ها ستون‌وار و مساوی تقسیم می‌شوند؛
    هر بلوک سرریز را پنهان می‌کند و متن با چند خط بریده می‌شود */
 .a7.multi{display:flex;flex-direction:column}
@@ -110,6 +143,10 @@ h3{font-size:13px;margin:0 0 6px;color:#333}
   body>*:not(#printArea){display:none !important}
   #printArea{display:block}
   .sheet{width:210mm;height:297mm;page-break-after:always;break-after:page;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:74.25mm 74.25mm 74.25mm 74.25mm;overflow:hidden;direction:ltr}
+  #printArea.div2 .sheet{grid-template-columns:210mm;grid-template-rows:148.5mm 148.5mm}
+  #printArea.div4 .sheet{grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm}
+  #printArea.div6 .sheet{grid-template-columns:105mm 105mm;grid-template-rows:99mm 99mm 99mm}
+  #printArea.div12 .sheet{grid-template-columns:70mm 70mm 70mm;grid-template-rows:74.25mm 74.25mm 74.25mm 74.25mm}
   .sheet:last-child{page-break-after:auto;break-after:auto}
 }
 
