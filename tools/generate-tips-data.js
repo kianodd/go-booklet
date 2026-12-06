@@ -38,10 +38,10 @@ function estHeight(text, code) {
   return { h: 16 + textLines * 5.75 + codeLines * 3.95, textLines, codeLines };
 }
 
-const EXPECTED_PER_CH = { 1: 60, 2: 50, 3: 50, 4: 50, 5: 50, 6: 70, 7: 69, 8: 60, 9: 51, 10: 70, 11: 90, 12: 90, 13: 100, 14: 80, 15: 60 };
+const EXPECTED_PER_CH = { 1: 60, 2: 50, 3: 50, 4: 50, 5: 50, 6: 70, 7: 69, 8: 60, 9: 51, 10: 70, 11: 90, 12: 90, 13: 100, 14: 80, 15: 67 };
 
 if (!Array.isArray(CHAPTERS) || CHAPTERS.length !== 15) throw new Error('expected 15 chapters, got ' + (CHAPTERS && CHAPTERS.length));
-if (!Array.isArray(TIPS) || TIPS.length !== 1000) throw new Error('expected 1000 tips, got ' + (TIPS && TIPS.length));
+if (!Array.isArray(TIPS) || TIPS.length !== 1007) throw new Error('expected 1007 tips, got ' + (TIPS && TIPS.length));
 
 const lessons = TIPS.map((t, i) => {
   const id = i + 1;
