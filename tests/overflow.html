@@ -24,9 +24,9 @@
     var odd = page.num % 2 === 1;
     var cls = 'a7 ' + (odd ? 'odd' : 'even');
     var punch = '<span class="punch p1"></span><span class="punch p2"></span>';
-    var foot = '<div class="pg-foot">' + page.num + ' از ' + total + '</div>';
+    var foot = '<div class="pg-foot">' + page.num + '</div>';
     if (page.kind === 'blank') return '<div class="' + cls + ' blank">' + punch + '</div>';
-    if (page.kind === 'cover') return '<div class="' + cls + ' cover">' + punch + '<h4>کتابچه آموزش گو</h4><div class="cover-sub">۱۰۰ نکته و ترفند</div><div class="cover-meta">' + (total - 1) + ' نکته</div>' + foot + '</div>';
+    if (page.kind === 'cover') return '<div class="' + cls + ' cover">' + punch + '<h4>کتابچه آموزش گو</h4>' + foot + '</div>';
     var l = page.lesson;
     var ch = B.chapters.find(function (c) { return c.id === l.ch; });
     return '<div class="' + cls + '" data-lesson="' + l.id + '">' + punch +
@@ -115,7 +115,7 @@
         var fillMean = fills.length ? +(fills.reduce(function (a, b) { return a + b; }, 0) / fills.length).toFixed(2) : 0;
         document.getElementById('result').textContent = JSON.stringify({
           totalCells: totalCells, sheets: sheets.length, overflowCount: over.length,
-          overflow: over.slice(0, 10), punchBadCount: punchBad.length, punchBad: punchBad.slice(0, 10),
+          overflow: over.slice(0, 20), punchBadCount: punchBad.length, punchBad: punchBad.slice(0, 10),
           fillMin: fills.length ? +fills[0].toFixed(2) : 0, fillMean: fillMean, worstFill: worstFill,
           thinnest: fillRows.slice(0, 12)
         });
