@@ -65,7 +65,17 @@
     return orderD.slice(0, pageCount);
   }
   function perSheet(mode) { return mode === 'single' ? SINGLE_PER_SHEET : PER_SHEET; }
-  var api = { buildSheets: buildSheets, stackingOrder: stackingOrder, perSheet: perSheet, PER_SIDE: PER_SIDE, PER_SHEET: PER_SHEET, SINGLE_PER_SHEET: SINGLE_PER_SHEET };
+  // گروه‌بندی نکته‌ها در صفحه‌ها: هر صفحه حداکثر perPage نکته دارد (۱، ۲، ۴، ۶، ۸ یا ۱۰)
+  function groupPages(itemCount, perPage) {
+    var pages = [];
+    for (var i = 0; i < itemCount; i += perPage) {
+      var g = [];
+      for (var j = i; j < Math.min(i + perPage, itemCount); j++) g.push(j);
+      pages.push(g);
+    }
+    return pages;
+  }
+  var api = { buildSheets: buildSheets, stackingOrder: stackingOrder, perSheet: perSheet, groupPages: groupPages, PER_SIDE: PER_SIDE, PER_SHEET: PER_SHEET, SINGLE_PER_SHEET: SINGLE_PER_SHEET };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.BOOKLET_IMPOSE = api;
 })(typeof window !== 'undefined' ? window : globalThis);
