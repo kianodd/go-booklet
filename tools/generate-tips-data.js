@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /* ساخت داده کتابچه از tools/tips-source.js — منبع حقیقت همین اسکریپت + tips-source.js است.
-   محتوا دیگر از go-learn نمی‌آید: ۱۰۰ نکته و ترفند گو، هر نکته = دقیقاً یک صفحه A7 افقی
-   (۱۰۵×۷۴٫۲۵ میلی‌متر)، بدون نکته گوفر. صفحه باید پر باشد، بدون فضای خالی زیاد:
-   برآورد ارتفاع صفحه (میلی‌متر) با فونت‌های چاپ: متن ۸٫۵pt، کد ۷pt — هدف ۵۰ تا ۶۴.
+   محتوا دیگر از go-learn نمی‌آید: ۱۰۰۰ نکته و ترفند گو در ۱۵ فصل (ساده→پیشرفته، مرتبط‌ها کنار هم)،
+   بدون نکته گوفر. در تراکم ۱، هر نکته = دقیقاً یک صفحه A7 افقی (۱۰۵×۷۴٫۲۵ میلی‌متر).
+   صفحه باید پر باشد، بدون فضای خالی زیاد:
+   برآورد ارتفاع صفحه (میلی‌متر) با فونت‌های چاپ: متن ۱۰٫۵pt، کد ۸pt — هدف ۵۲ تا ۶۴.
    اگر متن+کد از ۶۴ گذشت، متن در مرز جمله کوتاه می‌شود (کد دست نمی‌خورد)؛
-   اگر هنوز جا نشد یا صفحه خیلی خالی ماند (زیر ۵۰)، ساخت با خطا متوقف می‌شود تا نکته اصلاح شود.
+   اگر هنوز جا نشد یا صفحه خیلی خالی ماند (زیر ۵۲)، ساخت با خطا متوقف می‌شود تا نکته اصلاح شود.
    خروجی: booklet-data.js با window.BOOKLET = { chapters, lessons } (tip خالی می‌ماند).
    اجرا: node tools/generate-tips-data.js
 */
@@ -32,13 +33,15 @@ function truncateAtSentence(text, max) {
 }
 // برآورد ارتفاع صفحه A7 افقی (میلی‌متر) با فونت‌های چاپ: متن ۱۰٫۵pt، کد ۸pt — هدف ۵۲ تا ۶۴؛ نکته‌های بالای ۶۲ یک خط متن کم می‌شوند چون در رندر واقعی ~۱٫۶ میلی‌متر بلندتر از برآورد درمی‌آیند
 function estHeight(text, code) {
-  const textLines = Math.ceil(text.length / 50);
-  const codeLines = code.split('\n').reduce((a, ln) => a + Math.max(1, Math.ceil(ln.length / 52)), 0);
+  const textLines = Math.ceil(text.length / 46);
+  const codeLines = code.split('\n').reduce((a, ln) => a + Math.max(1, Math.ceil(ln.length / 49)), 0);
   return { h: 16 + textLines * 5.75 + codeLines * 3.95, textLines, codeLines };
 }
 
-if (!Array.isArray(CHAPTERS) || CHAPTERS.length !== 10) throw new Error('expected 10 chapters, got ' + (CHAPTERS && CHAPTERS.length));
-if (!Array.isArray(TIPS) || TIPS.length !== 100) throw new Error('expected 100 tips, got ' + (TIPS && TIPS.length));
+const EXPECTED_PER_CH = { 1: 60, 2: 50, 3: 50, 4: 50, 5: 50, 6: 70, 7: 69, 8: 60, 9: 51, 10: 70, 11: 90, 12: 90, 13: 100, 14: 80, 15: 60 };
+
+if (!Array.isArray(CHAPTERS) || CHAPTERS.length !== 15) throw new Error('expected 15 chapters, got ' + (CHAPTERS && CHAPTERS.length));
+if (!Array.isArray(TIPS) || TIPS.length !== 1000) throw new Error('expected 1000 tips, got ' + (TIPS && TIPS.length));
 
 const lessons = TIPS.map((t, i) => {
   const id = i + 1;
@@ -73,11 +76,11 @@ for (const l of lessons) {
 }
 const perCh = {};
 for (const l of lessons) perCh[l.ch] = (perCh[l.ch] || 0) + 1;
-for (const c of CHAPTERS) if (perCh[c.id] !== 10) bad.push(`chapter ${c.id}: ${perCh[c.id] || 0} tips, expected 10`);
+for (const c of CHAPTERS) if (perCh[c.id] !== EXPECTED_PER_CH[c.id]) bad.push(`chapter ${c.id}: ${perCh[c.id] || 0} tips, expected ${EXPECTED_PER_CH[c.id]}`);
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 for (const l of lessons) { delete l._h; delete l._textLen; delete l._codeLines; }
 
-const out = '/* داده کتابچه — ۱۰۰ نکته و ترفند گو، ساخته‌شده با tools/generate-tips-data.js از tools/tips-source.js — دستی ویرایش نکن */\n' +
+const out = '/* داده کتابچه — ۱۰۰۰ نکته و ترفند گو، ساخته‌شده با tools/generate-tips-data.js از tools/tips-source.js — دستی ویرایش نکن */\n' +
   'window.BOOKLET = ' + JSON.stringify({ chapters: CHAPTERS, lessons }, null, 1) + ';\n';
 fs.writeFileSync(OUT, out, 'utf8');
 console.log(`OK: ${lessons.length} tips, chapters ${CHAPTERS.length}`);
