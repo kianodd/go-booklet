@@ -10,7 +10,8 @@ REPO = 'kianodd/go-booklet'
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FILES = ['index.html', 'README.md', 'version.json', 'styles.css', 'app.js', 'impose.js',
          'booklet-data.js', 'manifest.webmanifest', 'sw.js',
-         'tests/smoke.test.js', 'tests/overflow.html', 'tools/generate-data.js', 'push.py',
+         'tests/smoke.test.js', 'tests/overflow.html', 'tools/generate-data.js',
+         'tools/generate-tips-data.js', 'tools/tips-source.js', 'push.py',
          'fonts/Vazirmatn-Regular.woff2', 'fonts/Vazirmatn-Medium.woff2', 'fonts/Vazirmatn-Bold.woff2',
          'icons/icon-192.png', 'icons/icon-512.png']
 
