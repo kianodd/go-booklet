@@ -9,10 +9,10 @@ eval(fs.readFileSync(__dirname + '/../booklet-data.js', 'utf8'));
 const B = window.BOOKLET;
 
 // ۱) داده کامل است: ۱۰۰۰ نکته، ۱۵ فصل، هر فصل تعداد مشخص
-assert.strictEqual(B.lessons.length, 1000, 'tips');
+assert.strictEqual(B.lessons.length, 1007, 'tips');
 assert.strictEqual(B.chapters.length, 15, 'chapters');
-assert.deepStrictEqual(B.lessons.map(l => l.id), Array.from({ length: 1000 }, (_, i) => i + 1), 'ids 1..1000 in order');
-const EXPECTED_PER_CH = { 1: 60, 2: 50, 3: 50, 4: 50, 5: 50, 6: 70, 7: 69, 8: 60, 9: 51, 10: 70, 11: 90, 12: 90, 13: 100, 14: 80, 15: 60 };
+assert.deepStrictEqual(B.lessons.map(l => l.id), Array.from({ length: 1007 }, (_, i) => i + 1), 'ids 1..1007 in order');
+const EXPECTED_PER_CH = { 1: 60, 2: 50, 3: 50, 4: 50, 5: 50, 6: 70, 7: 69, 8: 60, 9: 51, 10: 70, 11: 90, 12: 90, 13: 100, 14: 80, 15: 67 };
 for (const l of B.lessons) {
   assert.ok(l.text && l.text.length >= 100 && l.text.length <= 265, `tip ${l.id} text ${l.text.length}`);
   assert.ok(l.code && l.code.split('\n').length >= 3 && l.code.split('\n').length <= 8, `tip ${l.id} code lines`);
@@ -26,7 +26,7 @@ for (const c of B.chapters) {
   assert.strictEqual(B.lessons.filter(l => l.ch === c.id).length, EXPECTED_PER_CH[c.id], `chapter ${c.id} has ${EXPECTED_PER_CH[c.id]} tips`);
 }
 // عنوان تکراری نباشد
-assert.strictEqual(new Set(B.lessons.map(l => l.title)).size, 1000, 'titles unique');
+assert.strictEqual(new Set(B.lessons.map(l => l.title)).size, 1007, 'titles unique');
 
 // ۲) چیدمان دورو: بعد از برش و چیدن به ترتیب سطری، ترتیب صفحه‌ها ۰ تا N-1 است — در همه تقسیم‌بندی‌ها
 for (const div of [2, 4, 6, 8, 12]) {
@@ -35,8 +35,8 @@ for (const div of [2, 4, 6, 8, 12]) {
   }
 }
 // ۳) هر برگ دورو ۱۶ صفحه دارد و پشت، آینه جلو است (ستون‌ها جابه‌جا می‌شوند)
-const sheets = impose.buildSheets(1001, 'duplex');
-assert.strictEqual(sheets.length, 63, '1001 pages duplex = 63 sheets');
+const sheets = impose.buildSheets(1008, 'duplex');
+assert.strictEqual(sheets.length, 63, '1008 pages duplex = 63 sheets');
 assert.deepStrictEqual(sheets[0].front, [0, 2, 4, 6, 8, 10, 12, 14]);
 assert.deepStrictEqual(sheets[0].back, [3, 1, 7, 5, 11, 9, 15, 13]);
 // ۳٫۵) تقسیم‌بندی‌های دیگر: اندازه خانه، تعداد برگه، و آینه پشت
@@ -49,24 +49,24 @@ assert.strictEqual(impose.perSheet('duplex', 2), 4, 'perSheet duplex div 2');
 assert.strictEqual(impose.perSheet('duplex', 4), 8, 'perSheet duplex div 4');
 assert.strictEqual(impose.perSheet('duplex', 6), 12, 'perSheet duplex div 6');
 assert.strictEqual(impose.perSheet('duplex', 12), 24, 'perSheet duplex div 12');
-assert.strictEqual(impose.buildSheets(1001, 'duplex', 2).length, 251, '1001 pages duplex div 2 = 251 sheets');
-assert.strictEqual(impose.buildSheets(1001, 'duplex', 4).length, 126, '1001 pages duplex div 4 = 126 sheets');
-assert.strictEqual(impose.buildSheets(1001, 'duplex', 6).length, 84, '1001 pages duplex div 6 = 84 sheets');
-assert.strictEqual(impose.buildSheets(1001, 'duplex', 12).length, 42, '1001 pages duplex div 12 = 42 sheets');
-assert.deepStrictEqual(impose.buildSheets(1001, 'duplex', 2)[0].front, [0, 2]);
-assert.deepStrictEqual(impose.buildSheets(1001, 'duplex', 2)[0].back, [1, 3]);
-assert.deepStrictEqual(impose.buildSheets(1001, 'duplex', 4)[0].back, [3, 1, 7, 5]);
-assert.deepStrictEqual(impose.buildSheets(1001, 'duplex', 6)[0].back, [3, 1, 7, 5, 11, 9]);
-assert.deepStrictEqual(impose.buildSheets(1001, 'duplex', 12)[0].back, [5, 3, 1, 11, 9, 7, 17, 15, 13, 23, 21, 19]);
-assert.strictEqual(impose.buildSheets(1001, 'single', 2).length, 501, '1001 pages single div 2 = 501 sheets');
-assert.strictEqual(impose.buildSheets(1001, 'single', 12).length, 84, '1001 pages single div 12 = 84 sheets');
+assert.strictEqual(impose.buildSheets(1008, 'duplex', 2).length, 252, '1008 pages duplex div 2 = 252 sheets');
+assert.strictEqual(impose.buildSheets(1008, 'duplex', 4).length, 126, '1008 pages duplex div 4 = 126 sheets');
+assert.strictEqual(impose.buildSheets(1008, 'duplex', 6).length, 84, '1008 pages duplex div 6 = 84 sheets');
+assert.strictEqual(impose.buildSheets(1008, 'duplex', 12).length, 42, '1008 pages duplex div 12 = 42 sheets');
+assert.deepStrictEqual(impose.buildSheets(1008, 'duplex', 2)[0].front, [0, 2]);
+assert.deepStrictEqual(impose.buildSheets(1008, 'duplex', 2)[0].back, [1, 3]);
+assert.deepStrictEqual(impose.buildSheets(1008, 'duplex', 4)[0].back, [3, 1, 7, 5]);
+assert.deepStrictEqual(impose.buildSheets(1008, 'duplex', 6)[0].back, [3, 1, 7, 5, 11, 9]);
+assert.deepStrictEqual(impose.buildSheets(1008, 'duplex', 12)[0].back, [5, 3, 1, 11, 9, 7, 17, 15, 13, 23, 21, 19]);
+assert.strictEqual(impose.buildSheets(1008, 'single', 2).length, 504, '1008 pages single div 2 = 504 sheets');
+assert.strictEqual(impose.buildSheets(1008, 'single', 12).length, 84, '1008 pages single div 12 = 84 sheets');
 
 // ۴) چیدمان یک‌رو (برگه باطله): هر برگ ۸ صفحه پشت‌سرهم، بدون پشت، ترتیب سطری
 for (const n of [1, 8, 9, 100, 101]) {
   assert.deepStrictEqual(impose.stackingOrder(n, 'single'), Array.from({ length: n }, (_, i) => i), `single stacking ${n}`);
 }
-const sSheets = impose.buildSheets(1001, 'single');
-assert.strictEqual(sSheets.length, 126, '1001 pages single = 126 sheets');
+const sSheets = impose.buildSheets(1008, 'single');
+assert.strictEqual(sSheets.length, 126, '1008 pages single = 126 sheets');
 assert.deepStrictEqual(sSheets[0].front, [0, 1, 2, 3, 4, 5, 6, 7]);
 assert.strictEqual(sSheets[0].back, null, 'single sheet has no back');
 assert.deepStrictEqual(sSheets[125].front, [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007], 'last single sheet');
@@ -74,12 +74,12 @@ assert.strictEqual(impose.perSheet('single'), 8, 'perSheet single');
 assert.strictEqual(impose.perSheet('duplex'), 16, 'perSheet duplex');
 
 // ۴٫۵) گروه‌بندی نکته‌ها در صفحه‌ها بر اساس تراکم (۱، ۲، ۴، ۶، ۸، ۱۰ نکته در هر صفحه A7)
-assert.strictEqual(impose.groupPages(1000, 1).length, 1000, 'density 1: 1000 pages');
-assert.strictEqual(impose.groupPages(1000, 2).length, 500, 'density 2: 500 pages');
-assert.strictEqual(impose.groupPages(1000, 4).length, 250, 'density 4: 250 pages');
-assert.strictEqual(impose.groupPages(1000, 6).length, 167, 'density 6: 167 pages');
-assert.strictEqual(impose.groupPages(1000, 8).length, 125, 'density 8: 125 pages');
-assert.strictEqual(impose.groupPages(1000, 10).length, 100, 'density 10: 100 pages');
+assert.strictEqual(impose.groupPages(1007, 1).length, 1007, 'density 1: 1007 pages');
+assert.strictEqual(impose.groupPages(1007, 2).length, 504, 'density 2: 504 pages');
+assert.strictEqual(impose.groupPages(1007, 4).length, 252, 'density 4: 252 pages');
+assert.strictEqual(impose.groupPages(1007, 6).length, 168, 'density 6: 168 pages');
+assert.strictEqual(impose.groupPages(1007, 8).length, 126, 'density 8: 126 pages');
+assert.strictEqual(impose.groupPages(1007, 10).length, 101, 'density 10: 101 pages');
 assert.deepStrictEqual(impose.groupPages(5, 2), [[0, 1], [2, 3], [4]], 'groupPages remainder');
 assert.deepStrictEqual(impose.groupPages(0, 4), [], 'groupPages empty');
 
@@ -141,4 +141,4 @@ assert.ok(/\.a7 \.pg-code\{[^}]*tab-size:2/.test(css), 'code tab-size 2 so inden
 assert.ok(css.includes('-webkit-line-clamp'), 'text clamping for dense pages');
 assert.ok(css.indexOf('.a7{') !== -1 && css.indexOf('.a7{') < css.indexOf('@media print'), 'a7 rules must live outside @media print so the viewer can use them');
 
-console.log(`SMOKE OK: 1000 tips, 15 chapters, divisions 2/4/6/8/12, 63 duplex sheets / 126 single sheets at density 1 div 8, est height ${emptiest.h.toFixed(1)}–${worst.h.toFixed(1)}mm (emptiest tip ${emptiest.id}, fullest tip ${worst.id})`);
+console.log(`SMOKE OK: 1007 tips, 15 chapters, divisions 2/4/6/8/12, 63 duplex sheets / 126 single sheets at density 1 div 8, est height ${emptiest.h.toFixed(1)}–${worst.h.toFixed(1)}mm (emptiest tip ${emptiest.id}, fullest tip ${worst.id})`);
