@@ -15,6 +15,9 @@
   function faNum(n) { return String(n); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   var B = window.BOOKLET, IMPOSE = window.BOOKLET_IMPOSE;
+  var DIV = +(new URLSearchParams(location.search).get('div') || 8);
+  if ([2, 4, 6, 8, 12].indexOf(DIV) === -1) DIV = 8;
+  var CELL = IMPOSE.cellSize(DIV);
   function buildPages() {
     var pages = [{ kind: 'cover', num: 1 }];
     B.lessons.forEach(function (l) { pages.push({ kind: 'lesson', lesson: l, num: pages.length + 1 }); });
@@ -22,7 +25,7 @@
   }
   function a7Html(page, total) {
     var odd = page.num % 2 === 1;
-    var cls = 'a7 ' + (odd ? 'odd' : 'even');
+    var cls = 'a7 div' + DIV + ' ' + (odd ? 'odd' : 'even');
     var punch = '<span class="punch p1"></span><span class="punch p2"></span>';
     var foot = '<div class="pg-foot">' + page.num + '</div>';
     if (page.kind === 'blank') return '<div class="' + cls + ' blank">' + punch + '</div>';
@@ -64,9 +67,10 @@
   function run() {
     if (!applyPrintCss()) return;
     var pages = buildPages(), total = pages.length;
+    var perSheet = IMPOSE.perSheet('duplex', DIV);
     var padded = pages.slice();
-    while (padded.length % IMPOSE.PER_SHEET !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
-    var sheets = IMPOSE.buildSheets(padded.length);
+    while (padded.length % perSheet !== 0) padded.push({ kind: 'blank', num: padded.length + 1 });
+    var sheets = IMPOSE.buildSheets(padded.length, 'duplex', DIV);
     var html = '';
     sheets.forEach(function (sh) {
       html += '<div class="sheet">';
@@ -76,6 +80,7 @@
       html += '</div>';
     });
     document.getElementById('printArea').innerHTML = html;
+    document.getElementById('printArea').className = 'div' + DIV;
     document.getElementById('printArea').style.display = 'block';
     requestAnimationFrame(function () {
       setTimeout(function () {
@@ -105,8 +110,8 @@
             var cy = pr.top + pr.height / 2 - cr.top; // میلی‌متر از بالای سلول
             var mm = cx / 3.7795, my = cy / 3.7795;
             var isOdd = el.classList.contains('odd');
-            var dist = isOdd ? (105 - mm) : mm; // فاصله مرکز دایره از لبه صحافی
-            var wantY = pi === 0 ? 24.75 : 49.5; // یک‌سوم و دوسوم ارتفاع ۷۴٫۲۵
+            var dist = isOdd ? (CELL.w - mm) : mm; // فاصله مرکز دایره از لبه صحافی
+            var wantY = pi === 0 ? CELL.h / 3 : 2 * CELL.h / 3; // یک‌سوم و دوسوم ارتفاع خانه
             if (Math.abs(dist - 6) > 0.6 || Math.abs(my - wantY) > 1) punchBad.push({ lesson: el.getAttribute('data-lesson'), dist: +dist.toFixed(2), y: +my.toFixed(2), odd: isOdd });
           });
         });
@@ -114,10 +119,10 @@
         fillRows.sort(function (a, b) { return a.fill - b.fill; });
         var fillMean = fills.length ? +(fills.reduce(function (a, b) { return a + b; }, 0) / fills.length).toFixed(2) : 0;
         document.getElementById('result').textContent = JSON.stringify({
-          totalCells: totalCells, sheets: sheets.length, overflowCount: over.length,
+          div: DIV, totalCells: totalCells, sheets: sheets.length, overflowCount: over.length,
           overflow: over.slice(0, 20), punchBadCount: punchBad.length, punchBad: punchBad.slice(0, 10),
-          fillMin: fills.length ? +fills[0].toFixed(2) : 0, fillMean: fillMean, worstFill: worstFill,
-          thinnest: fillRows.slice(0, 12)
+          fillMin: fills.length ? +fills[0].toFixed(2) : 0, fillMax: fills.length ? +fills[fills.length - 1].toFixed(2) : 0, fillMean: fillMean, worstFill: worstFill,
+          thinnest: fillRows.slice(0, 12), fattest: fillRows.slice(-5).reverse()
         });
       }, 300);
     });
