@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>کتابچه نکته‌ها و ترفندهای گو — چاپ A7</title>
-<meta name="description" content="۱۰۰ نکته و ترفند گو، هر نکته یک صفحه A7؛ چاپ دورو یا یک‌رو روی برگه باطله، با دو دایره پانچ ثابت. سیاه‌سفید.">
+<meta name="description" content="۱۰۰۰ نکته و ترفند گو در ۱۵ فصل؛ هر صفحه A7 یک تا ده نکته؛ چاپ دورو یا یک‌رو روی برگه باطله، با دو دایره پانچ ثابت. سیاه‌سفید.">
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -12,13 +12,13 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><strong>کتابچه نکته‌ها و ترفندهای گو</strong><small>۱۰۰ نکته • ۱۰ فصل</small></div>
+  <div class="brand"><strong>کتابچه نکته‌ها و ترفندهای گو</strong><small>۱۰۰۰ نکته • ۱۵ فصل</small></div>
 </header>
 
 <main id="app">
   <section class="intro">
     <h1>نکته‌ها را انتخاب کن، کتابچه را چاپ کن</h1>
-    <p>هر نکته یک صفحه A7 می‌شود: توضیح کوتاه و یک تیکه کد، بدون فضای خالی. هر روِ برگ A4 هشت صفحه A7 دارد؛ می‌توانی دورو چاپ کنی یا یک‌رو روی برگه باطله. برگ‌ها را برش بزن و روی هم بگذار؛ ترتیب به‌هم نمی‌خورد.</p>
+    <p>هر صفحه A7 یک تا ده نکته دارد — تراکم را خودت انتخاب کن. در تراکم یک، هر نکته یک صفحه کامل با کدش است؛ در تراکم‌های بالاتر نکته‌ها فشرده‌تر می‌شوند. هر روِ برگ A4 هشت صفحه A7 دارد؛ می‌توانی دورو چاپ کنی یا یک‌رو روی برگه باطله. برگ‌ها را برش بزن و روی هم بگذار؛ ترتیب به‌هم نمی‌خورد.</p>
     <div class="stats" id="stats" aria-live="polite"></div>
   </section>
 
@@ -32,6 +32,15 @@
     <div class="mode-row" role="radiogroup" aria-label="نوع چاپ">
       <label class="check"><input type="radio" name="printMode" value="duplex" checked> چاپ دورو (کاغذ نو)</label>
       <label class="check"><input type="radio" name="printMode" value="single"> چاپ یک‌رو — روی برگه باطله (فقط یک طرف برگه سفیده)</label>
+    </div>
+    <div class="mode-row" role="radiogroup" aria-label="تعداد نکته در هر صفحه">
+      <span class="mode-label">تعداد نکته در هر صفحه:</span>
+      <label class="check"><input type="radio" name="density" value="1" checked> ۱</label>
+      <label class="check"><input type="radio" name="density" value="2"> ۲</label>
+      <label class="check"><input type="radio" name="density" value="4"> ۴</label>
+      <label class="check"><input type="radio" name="density" value="6"> ۶</label>
+      <label class="check"><input type="radio" name="density" value="8"> ۸</label>
+      <label class="check"><input type="radio" name="density" value="10"> ۱۰</label>
     </div>
     <label class="check"><input type="checkbox" id="coverOpt" checked> صفحه جلد هم باشد</label>
     <label class="check"><input type="checkbox" id="punchOpt" checked> دو دایره پانچ روی همه صفحه‌ها باشد</label>
@@ -69,7 +78,7 @@
   <p id="noResults" class="no-results" hidden>نکته‌ای با این جست‌وجو پیدا نشد. عبارت دیگری را امتحان کن.</p>
 
   <footer class="foot">
-    <p>۱۰۰ نکته و ترفند گو، نوشته‌شده برای چاپ سیاه‌سفید؛ هر نکته یک صفحه A7.</p>
+    <p>۱۰۰۰ نکته و ترفند گو در ۱۵ فصل، نوشته‌شده برای چاپ سیاه‌سفید؛ هر صفحه A7 یک تا ده نکته.</p>
   </footer>
 </main>
 
