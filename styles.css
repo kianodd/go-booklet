@@ -68,7 +68,7 @@ h3{font-size:13px;margin:0 0 6px;color:#333}
 .a7 .pg-ch{font-size:8pt;color:#333;line-height:1.4}
 .a7 h4{font-size:12pt;line-height:1.45;margin:0;font-weight:700}
 .a7 .pg-text{font-size:10.5pt;line-height:1.55;text-align:justify;margin:0 0 1.5mm}
-.a7 .pg-code{font-family:'Courier New',monospace;direction:ltr;text-align:left;font-size:8pt;line-height:1.4;
+.a7 .pg-code{font-family:'Courier New',monospace;direction:ltr;text-align:left;font-size:8pt;line-height:1.4;tab-size:2;font-weight:600;
     background:#f0f0f0;border:0.5pt solid #999;border-radius:1mm;padding:1.2mm 1.8mm;margin:0 0 1.5mm;
     white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
 .a7 .pg-tip{font-size:8pt;line-height:1.4;border-top:0.5pt dashed #666;padding-top:1.2mm;margin:0}
@@ -81,6 +81,29 @@ h3{font-size:13px;margin:0 0 6px;color:#333}
 .a7.cover .cover-sub{font-size:10pt;margin-top:3mm}
 .a7.cover .cover-meta{font-size:8.5pt;color:#333;margin-top:6mm;line-height:1.8}
 .a7.blank .pg-foot{color:#999}
+/* صفحه چندنکته‌ای (تراکم ۲ تا ۱۰): نکته‌ها ستون‌وار و مساوی تقسیم می‌شوند؛
+   هر بلوک سرریز را پنهان می‌کند و متن با چند خط بریده می‌شود */
+.a7.multi{display:flex;flex-direction:column}
+.a7.multi .tip{flex:1;min-height:0;overflow:hidden;border-bottom:0.5pt dashed #999;padding-bottom:1mm;margin-bottom:1mm}
+.a7.multi .tip:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}
+.a7.multi .tip .pg-head{border-bottom:0.5pt solid #999;padding-bottom:0.5mm;margin-bottom:0.8mm}
+.a7.multi .tip .pg-ch{font-size:7pt}
+.a7.multi .tip-text{margin:0;text-align:justify;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.a7.multi .tip-code{font-family:'Courier New',monospace;direction:ltr;text-align:left;font-size:6.5pt;line-height:1.4;tab-size:2;font-weight:600;
+  background:#f0f0f0;border:0.5pt solid #999;border-radius:1mm;padding:1mm 1.5mm;margin:1mm 0 0;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.a7.multi.d2 .tip .pg-ch{font-size:7.5pt}
+.a7.multi.d2 h4{font-size:10pt;line-height:1.4}
+.a7.multi.d2 .tip-text{font-size:9pt;line-height:1.5;-webkit-line-clamp:3}
+.a7.multi.d4 h4{font-size:9pt;line-height:1.4}
+.a7.multi.d4 .tip-text{font-size:8pt;line-height:1.5;-webkit-line-clamp:2}
+.a7.multi.d6 h4{font-size:8.5pt;line-height:1.35}
+.a7.multi.d6 .tip-text{font-size:7.5pt;line-height:1.45;-webkit-line-clamp:2}
+.a7.multi.d8 h4{font-size:8pt;line-height:1.35}
+.a7.multi.d8 .tip-text{font-size:7pt;line-height:1.4;-webkit-line-clamp:1}
+.a7.multi.d10 h4{font-size:7.5pt;line-height:1.3}
+.a7.multi.d10 .tip-text{font-size:6.5pt;line-height:1.4;-webkit-line-clamp:1}
 
 @media print{
   body{background:#fff}
